@@ -364,27 +364,6 @@ export default function Workshop() {
       )}
 
       <footer className="mt-12 grid md:grid-cols-2 gap-4">
-        <div className="panel p-4">
-          <p className="eyebrow mb-2 flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5" /> Private by design</p>
-          <p className="text-sm text-[hsl(var(--muted-foreground))]">No uploads, no accounts, no audio servers. Audio is decoded, processed and exported in your browser. Presets stay in this browser's storage. The published app is cached for offline use after its first full load.</p>
-        </div>
-        <div className="panel p-4">
-          <button className="eyebrow flex items-center gap-2 w-full" onClick={() => setHelp(!help)} data-testid="button-help">
-            <Keyboard className="w-3.5 h-3.5" /> Keys and tips <ChevronDown className={`w-3.5 h-3.5 ml-auto transition-transform ${help ? 'rotate-180' : ''}`} />
-          </button>
-          <ul className="mt-3 space-y-1.5 text-sm text-[hsl(var(--muted-foreground))]">
-            <li><kbd className="mono text-[11px] px-1.5 py-0.5 rounded border border-[hsl(var(--border))] text-[hsl(var(--foreground))]">Space</kbd> play / pause</li>
-            <li><kbd className="mono text-[11px] px-1.5 py-0.5 rounded border border-[hsl(var(--border))] text-[hsl(var(--foreground))]">A</kbd> compare original and Backbin</li>
-            {help && (
-              <>
-                <li>Click either waveform to seek.</li>
-                <li>Turn on loudness match before judging; louder always sounds better.</li>
-                <li>Watch the CLIP light. If it trips, ease off saturation or output.</li>
-                <li>Files up to 15 minutes. FLAC, AIFF and OGG depend on browser support.</li>
-              </>
-            )}
-          </ul>
-        </div>
         <section className="panel p-4 md:col-span-2" aria-labelledby="suggested-uses-title" data-testid="section-suggested-uses">
           <h2 id="suggested-uses-title" className="eyebrow mb-2">Suggested uses</h2>
           <div className="space-y-4 text-sm text-[hsl(var(--muted-foreground))]">
@@ -424,6 +403,27 @@ export default function Workshop() {
             <p>Backbin processes audio on your device and doesn't grant any rights to it. It doesn't change who owns a recording, so only upload audio you have permission to use.</p>
           </div>
         </section>
+        <div className="panel p-4">
+          <p className="eyebrow mb-2 flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5" /> Private by design</p>
+          <p className="text-sm text-[hsl(var(--muted-foreground))]">No uploads, no accounts, no audio servers. Audio is decoded, processed and exported in your browser. Presets stay in this browser's storage. The published app is cached for offline use after its first full load.</p>
+        </div>
+        <div className="panel p-4">
+          <button className="eyebrow flex items-center gap-2 w-full" onClick={() => setHelp(!help)} data-testid="button-help">
+            <Keyboard className="w-3.5 h-3.5" /> Keys and tips <ChevronDown className={`w-3.5 h-3.5 ml-auto transition-transform ${help ? 'rotate-180' : ''}`} />
+          </button>
+          <ul className="mt-3 space-y-1.5 text-sm text-[hsl(var(--muted-foreground))]">
+            <li><kbd className="mono text-[11px] px-1.5 py-0.5 rounded border border-[hsl(var(--border))] text-[hsl(var(--foreground))]">Space</kbd> play / pause</li>
+            <li><kbd className="mono text-[11px] px-1.5 py-0.5 rounded border border-[hsl(var(--border))] text-[hsl(var(--foreground))]">A</kbd> compare original and Backbin</li>
+            {help && (
+              <>
+                <li>Click either waveform to seek.</li>
+                <li>Turn on loudness match before judging; louder always sounds better.</li>
+                <li>Watch the CLIP light. If it trips, ease off saturation or output.</li>
+                <li>Files up to 15 minutes. FLAC, AIFF and OGG depend on browser support.</li>
+              </>
+            )}
+          </ul>
+        </div>
       </footer>
     </div>
   );
