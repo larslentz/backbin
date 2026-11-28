@@ -385,6 +385,10 @@ export default function Workshop() {
             )}
           </ul>
         </div>
+        <section className="panel p-4 md:col-span-2" aria-labelledby="suggested-uses-title" data-testid="section-suggested-uses">
+          <h2 id="suggested-uses-title" className="eyebrow mb-2">Suggested uses</h2>
+          <p className="text-sm text-[hsl(var(--muted-foreground))]">Here's an idea. You know how you have to clear samples for use in your compositions? Why not put your clearance-free AI-generated music that you own the rights to in here, Backbin them up with some vinyl effects, and then use them for cutting up and sampling in your own composition as if you found them in a record store? Then you can stop worrying and rest easy. Just make sure you own the rights to whatever you put in here.</p>
+        </section>
       </footer>
     </div>
   );
