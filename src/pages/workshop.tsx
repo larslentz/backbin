@@ -387,7 +387,42 @@ export default function Workshop() {
         </div>
         <section className="panel p-4 md:col-span-2" aria-labelledby="suggested-uses-title" data-testid="section-suggested-uses">
           <h2 id="suggested-uses-title" className="eyebrow mb-2">Suggested uses</h2>
-          <p className="text-sm text-[hsl(var(--muted-foreground))]">Here's an idea. You know how you have to clear samples for use in your compositions? Why not put your clearance-free AI-generated music that you own the rights to in here, Backbin it up with some vinyl effects, and then use it for cutting up and sampling in your own composition as if you found them in a record store? Just make sure you own the rights to whatever you put in here. Then you can stop worrying and just make great music.</p>
+          <div className="space-y-4 text-sm text-[hsl(var(--muted-foreground))]">
+            <p>Backbin turns your own audio into material that sounds like it came out of a used-record bin. Here are some ways to use it.</p>
+            <div>
+              <h3 className="font-bold text-[hsl(var(--foreground))]">Sample your own material.</h3>
+              <p>Sampling old records is a big part of making music, but clearing other people's samples is slow and costly. Run your own demos, stems, and recordings through Backbin, then chop and loop them as if you'd dug them out of a back bin.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-[hsl(var(--foreground))]">Make textures from field recordings.</h3>
+              <p>Age your rain, street, or night recordings into loops that feel like a found record. Reverse, stretch, or granulate the result for something stranger.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-[hsl(var(--foreground))]">Resample your own work.</h3>
+              <p>Give old demos and unfinished tracks a second life. Process them, cut them up, and build new pieces from the pieces.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-[hsl(var(--foreground))]">Release a "found record" version.</h3>
+              <p>Make an aged edition of a piano or ambient piece as a stylistic release or a companion to the original.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-[hsl(var(--foreground))]">Build beats and loops.</h3>
+              <p>Use aged audio as the raw material for beats, breaks, and sample-based tracks.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-[hsl(var(--foreground))]">Add period sound to film, video, and games.</h3>
+              <p>Make diegetic music for a radio, phonograph, or jukebox scene, with an era that matches your setting.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-[hsl(var(--foreground))]">Learn how eras sound.</h3>
+              <p>Switch between the 1930s shellac, 1950s, and 1970s presets to hear how format and wear shape a recording.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-[hsl(var(--foreground))]">A note on source material.</h3>
+              <p>Good sources include your own recordings and field recordings, tracks you've composed or performed, public-domain or CC0 audio, and music you've licensed for this use. If you use AI-generated music, check the generator's terms for commercial use. Purely AI-generated audio may not be protected by copyright, so don't assume you own it.</p>
+            </div>
+            <p>Backbin processes audio on your device and doesn't grant any rights to it. It doesn't change who owns a recording, so only upload audio you have permission to use.</p>
+          </div>
         </section>
       </footer>
     </div>
