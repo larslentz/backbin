@@ -24,7 +24,7 @@ function Header({ playing }: { playing: boolean }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="by Lars Lentz (opens in a new tab)"
-              className="py-2 text-sm text-[hsl(var(--muted-foreground))] underline underline-offset-4 transition-colors hover:text-[hsl(var(--primary))] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--primary))]"
+              className="py-2 text-[11px] text-[hsl(var(--muted-foreground))] underline underline-offset-4 transition-colors hover:text-[hsl(var(--primary))] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--primary))]"
               data-testid="link-creator"
             >by Lars Lentz</a>
           </div>
