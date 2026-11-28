@@ -243,7 +243,21 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                       <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">Slows and fades the final two seconds. Hear it near the end of playback or in your export.</p>
                     </div>
                   ) : (
-                    <Knob key={c.key} label={c.label} min={c.min} max={c.max} step={c.step} unit={c.unit} value={st?.params[c.key] ?? c.min} disabled={bypass} onChange={(v) => b.setParam(m.id, c.key, v)} testId={`slider-${m.id}-${c.key}`} />
+                    <div key={c.key}>
+                      <Knob label={c.label} min={c.min} max={c.max} step={c.step} unit={c.unit} value={st?.params[c.key] ?? c.min} disabled={bypass} onChange={(v) => b.setParam(m.id, c.key, v)} testId={`slider-${m.id}-${c.key}`} />
+                      {m.id === 'surface' && c.key === 'scratch' && (
+                        <div className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]" data-testid="scratch-frequency-guide">
+                          <ul className="space-y-1">
+                            <li>0: Off — Clean surface</li>
+                            <li>1–2/min: Rare — Mint or lightly played copy</li>
+                            <li>3–6/min: Occasional — Typical used LP</li>
+                            <li>8–15/min: Frequent — Thrift-store copy</li>
+                            <li>20–30/min: Heavy — Beat-up bin find</li>
+                          </ul>
+                          <p className="mt-2">Average randomized rate; event timing varies. Age controls scratch level, not frequency.</p>
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
               )}

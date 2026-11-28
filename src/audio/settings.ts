@@ -10,7 +10,7 @@ export const MODULES = [
   {id:'eq',name:'Band-limit & EQ',description:'Era-shaped bandwidth with an imperfect playback curve.',controls:[c('highpass','High-pass',40,250,1,'Hz'),c('lowpass','Low-pass',4000,16000,100,'Hz'),c('tilt','RIAA mismatch',-3,3,0.1,'dB'),c('presence','Mid presence',0,6,0.1,'dB')]},
   {id:'compression',name:'Pressing glue',description:'One-knob dynamics for a more cohesive pressing.',controls:[c('glue','Glue',0,100)]},
   {id:'ghost',name:'Ghost / pre-echo',description:'A faint impression of material from the next groove.',controls:[c('mix','Pre-echo',0,20,0.1),c('time','Look-ahead',0.05,1.8,0.05,'s')]},
-  {id:'surface',name:'Surface noise',description:'Seeded dust, Poisson clicks, pops and scratches. Duck under music.',controls:[c('dust','Dust',0,100),c('crackle','Crackle density',0,100),c('pop','Pop level',0,100),c('scratch','Scratch frequency',0,20,0.1,'/s'),c('color','Noise color',0,100),c('duck','Noise ducking',0,100),c('sample','Uploaded noise mix',0,100)]},
+  {id:'surface',name:'Surface noise',description:'Seeded dust, Poisson clicks, pops and scratches. Duck under music.',controls:[c('dust','Dust',0,100),c('crackle','Crackle density',0,100),c('pop','Pop level',0,100),c('scratch','Scratch frequency',0,30,0.1,'events/min'),c('color','Noise color',0,100),c('duck','Noise ducking',0,100),c('sample','Uploaded noise mix',0,100)]},
   {id:'hum',name:'Hum & rumble',description:'Mains hum, harmonics and low turntable rumble.',controls:[c('hum','Hum level',0,100),c('frequency','Mains frequency',50,60,10,'Hz'),c('rumble','Rumble',0,100)]},
   {id:'tape',name:'Dropouts & cassette',description:'Momentary tone/level dips and a dubbed cassette texture.',controls:[c('dropouts','Dropouts',0,100),c('hiss','Tape hiss',0,100),c('dub','Cassette dub',0,100)]},
   {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,25),c('size','Decay',0.1,1.2,0.05,'s')]},
@@ -21,7 +21,7 @@ export function playbackStructureKey(s:Settings):string {
   return JSON.stringify([s.seed,s.modules.room.params.size,s.modules.ghost.params.time,s.modules.intro.bypass,s.modules.intro.params.spindown]);
 }
 export function defaults(): Settings {
-  const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,0.3,65,60,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],intro:[0,0,0]};
+  const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,65,60,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],intro:[0,0,0]};
   return {age:55,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:false,params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
 }
 export function eraSettings(s:Settings,era:string):Settings {
@@ -37,11 +37,11 @@ const preset=(id:string,name:string,description:string,age:number,era:string,cha
   return {id,name,description,settings:s};
 };
 export const BUILTIN_PRESETS:Preset[]=[
-  preset('shellac','1950s Shellac 78','Narrow, smoky and beautifully imperfect.',82,ERAS[0]),
+  preset('shellac','1950s Shellac 78','Narrow, smoky and beautifully imperfect.',82,ERAS[0],{surface:{scratch:24}}),
   preset('thrift','70s Thrift-Store LP','A little dust. A lot of character.',58,'1970s'),
-  preset('warped','Warped Library Record','Sun-warped grooves and drifting pitch.',80,'1960s',{motion:{wow:66,warp:70,drift:45}}),
-  preset('jazz','Dusty Jazz Find','Warm mids, soft edges, late-night crackle.',64,'1960s',{eq:{presence:2.8,lowpass:8500},surface:{dust:36,crackle:32}}),
-  preset('cassette','Basement Cassette Dub','A record, a tape deck, a generation lost.',74,'1980s',{tape:{hiss:50,dub:70,dropouts:40},motion:{flutter:35}}),
+  preset('warped','Warped Library Record','Sun-warped grooves and drifting pitch.',80,'1960s',{motion:{wow:66,warp:70,drift:45},surface:{scratch:8}}),
+  preset('jazz','Dusty Jazz Find','Warm mids, soft edges, late-night crackle.',64,'1960s',{eq:{presence:2.8,lowpass:8500},surface:{dust:36,crackle:32,scratch:5}}),
+  preset('cassette','Basement Cassette Dub','A record, a tape deck, a generation lost.',74,'1980s',{tape:{hiss:50,dub:70,dropouts:40},motion:{flutter:35},surface:{scratch:3}}),
   preset('mint','Barely Played Mint Copy','Subtle warmth. Carefully kept.',18,'1990s',{surface:{dust:7,crackle:4,pop:0,scratch:0},saturation:{drive:12,wear:3}}),
 ];
 // Imported presets are rebuilt from the known schema; arbitrary properties never enter DSP.

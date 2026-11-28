@@ -17,7 +17,9 @@ class RecordProcessor extends AudioWorkletProcessor {
     if(this.disposed)return false;
     const input=inputs[0],out=outputs[0],s=this.s,p=s.modules[this.kind].params,a=s.age/100;
     for(let i=0;i<out[0].length;i++){
-      const t=this.frame/sampleRate,track=Math.max(0,t-this.start+this.offset);
+      // frame is local to this processor, but start is on the context's clock.
+      // Rebuilt graphs must not mistake elapsed context time for a long lead-in.
+      const t=this.frame/sampleRate,time=(currentFrame+i)/sampleRate,track=Math.max(0,time-this.start+this.offset);
       const l=input[0]?.[i]||0,r=input[1]?.[i]??l;
       let L=l,R=r;
       if(this.kind==='width'){
@@ -48,15 +50,16 @@ class RecordProcessor extends AudioWorkletProcessor {
         const raw=this.random()*2-1;this.noiseLow+=.04*(raw-this.noiseLow);
         let noise=(raw*(1-p.color/100)+this.noiseLow*2*p.color/100)*p.dust/100*.035;
         // Bernoulli hazard is the per-sample discretization of a Poisson process.
-        if(this.random()<1-Math.exp(-(p.crackle*.7+p.scratch)/sampleRate)){
-          const scratch=this.random()<p.scratch/(p.crackle*.7+p.scratch||1);
+        const scratchRate=p.scratch/60,eventRate=p.crackle*.7+scratchRate;
+        if(this.random()<1-Math.exp(-eventRate/sampleRate)){
+          const scratch=this.random()<scratchRate/(eventRate||1);
           this.clicks.push({age:0,len:Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)),amp:(this.random()*2-1)*(scratch?.12:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)});
         }
         for(let n=this.clicks.length-1;n>=0;n--){const c=this.clicks[n],u=c.age/c.len;noise+=c.amp*(c.shape===0?Math.exp(-u*8):c.shape===1?Math.sin(u*Math.PI*6)*Math.exp(-u*6):(1-u)*(c.age%2?1:-1));if(++c.age>=c.len)this.clicks.splice(n,1);}
         if(this.sample?.length)noise+=this.sample[Math.floor(track*sampleRate)%this.sample.length]*p.sample/100*.3;
         // A quiet bed remains audible during the optional lead-in/out.
-        const ip=s.modules.intro;const outside=!ip.bypass&&(t<this.start||track>this.duration);
-        const needle=!ip.bypass&&this.start>0&&t<.08?Math.sin(t*sampleRate*.04)*Math.exp(-t*80)*.28:0;
+        const ip=s.modules.intro;const outside=!ip.bypass&&(time<this.start||track>this.duration);
+        const needle=!ip.bypass&&this.start>0&&time<.08?Math.sin(time*sampleRate*.04)*Math.exp(-time*80)*.28:0;
         noise=(noise+(outside?raw*.025:0)+needle)*a*duck;
         L=l+noise;R=r+noise*.94;
       }else if(this.kind==='hum'){

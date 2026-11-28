@@ -1,2 +1,4 @@
 - [GitHub workflow push permissions](github-workflow-push.md) — token-authenticated workflow pushes must avoid the environment's GitHub proxy rewrite.
 - [Spindown preset compatibility](spindown-compatibility.md) — preserve existing off/on preset semantics when changing the spindown interface.
+- [Audio worklet clocks](audio-worklet-clocks.md) — distinguish processor-local elapsed time from the context clock when diagnosing restart-dependent noise.
+- [Scratch rate units](scratch-rate-units.md) — the user explicitly requested reinterpreting old preset values as events/min, not preserving per-second rates.
