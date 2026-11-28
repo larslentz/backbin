@@ -44,6 +44,6 @@ export default defineConfig({
     alias: {'@': path.resolve(root, 'src')},
     dedupe: ['react', 'react-dom'],
   },
-  server: {host:'0.0.0.0', port:5173},
+  server: {host:'0.0.0.0', port:5000, strictPort:true, allowedHosts:true},
   preview: {host:'0.0.0.0', port:4173},
 });
