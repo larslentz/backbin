@@ -3,13 +3,6 @@ name: GitHub Pages
 on:
   push:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      deploy:
-        description: Publish this build to GitHub Pages
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -48,7 +41,6 @@ jobs:
           path: dist
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy
     needs: build
     runs-on: ubuntu-latest
     permissions:

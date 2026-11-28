@@ -16,4 +16,8 @@ Backbin is a standalone, client-only React + Vite audio-aging PWA. Keep the exis
 - `pnpm test`
 - `pnpm build`
 
-The production build goes to `dist/`. Offline PWA support is enabled in production builds, not the development server. GitHub Pages publishing remains unchanged; see README.md.
+The production build goes to `dist/`. Offline PWA support is enabled in production builds, not the development server.
+
+## GitHub Pages publishing
+
+The user requires automatic publishing on pushes from Replit, with no manual workflow runs. Push to `main`; `.github/workflows/pages.yml` runs checks, builds with the repository base path, and publishes after success. Keep this automatic behavior. GitHub Pages must use **GitHub Actions** as its source. See README.md.

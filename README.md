@@ -80,6 +80,6 @@ MP3 encoding uses `@breezystack/lamejs` (LGPL-3.0); retain its license notices w
 
 ## GitHub Pages
 
-In repository Settings → Pages, select **GitHub Actions** as the build source. Pushes to `main` run checks and build without publishing. To publish, open Actions → GitHub Pages → Run workflow, select `main`, and enable **deploy**. The workflow derives its base path from the repository name, including its manifest, service worker, fonts, worklets, and MP3 encoder. No server, API key, or repository secret is required.
+In repository Settings → Pages, select **GitHub Actions** as the build source. Every push to `main` automatically runs checks, builds, and publishes to GitHub Pages. Publishing only runs after the build and checks succeed; no manual workflow run is needed. The workflow derives its base path from the repository name, including its manifest, service worker, fonts, worklets, and MP3 encoder. No server, API key, or repository secret is required.
 
-For updates: edit and test in Replit, run `node scripts/export-backbin.mjs` from the original Replit workspace, synchronize the exported app with this repository, push, then manually run the workflow with **deploy** enabled. This repository is a standalone snapshot; it does not automatically synchronize with Replit.
+For updates in this imported repository: edit and test in Replit, then push to `main`. GitHub Actions automatically publishes the update. The original Replit workspace's export script is not needed when editing this repository directly.
