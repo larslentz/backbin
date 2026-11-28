@@ -15,8 +15,18 @@ function Header({ playing }: { playing: boolean }) {
       <div className="flex items-center gap-4">
         <Record spinning={playing} size={52} />
         <div>
-          <div className="worn inline-block px-3 py-0.5 -rotate-1 rounded-sm">
-            <h1 className="text-2xl md:text-3xl font-black tracking-tight uppercase leading-none" data-testid="text-title">Backbin</h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="worn inline-block px-3 py-0.5 -rotate-1 rounded-sm">
+              <h1 className="text-2xl md:text-3xl font-black tracking-tight uppercase leading-none" data-testid="text-title">Backbin</h1>
+            </div>
+            <a
+              href="https://sleek.bio/larslentz"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="by Lars Lentz (opens in a new tab)"
+              className="py-2 text-sm text-[hsl(var(--muted-foreground))] underline underline-offset-4 transition-colors hover:text-[hsl(var(--primary))] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--primary))]"
+              data-testid="link-creator"
+            >by Lars Lentz</a>
           </div>
           <p className="mono text-[11px] mt-1.5 text-[hsl(var(--muted-foreground))] tracking-wider">Make new sound old.</p>
         </div>
