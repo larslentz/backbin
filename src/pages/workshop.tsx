@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Play, Pause, Repeat, Upload, Disc3, Dices, Lock, Unlock, Download, Save, Pencil, Trash2,
+  Play, Pause, Repeat, Upload, Dices, Lock, Unlock, Download, Save, Pencil, Trash2,
   FileUp, FileDown, X, Check, Keyboard, ShieldCheck, ChevronDown, Power, AudioLines,
 } from 'lucide-react';
 import { useBackbin } from '../hooks/useBackbin';
@@ -13,12 +13,14 @@ function Header({ playing }: { playing: boolean }) {
   return (
     <header className="flex items-center justify-between gap-4 py-5">
       <div className="flex items-center gap-4">
-        <Record spinning={playing} size={52} />
+        <a href={import.meta.env.BASE_URL} aria-label="Backbin home" className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4" data-testid="link-home-record">
+          <Record spinning={playing} size={52} />
+        </a>
         <div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <div className="worn inline-block px-3 py-0.5 -rotate-1 rounded-sm">
+            <a href={import.meta.env.BASE_URL} aria-label="Backbin home" className="worn inline-block px-3 py-0.5 -rotate-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4" data-testid="link-home">
               <h1 className="text-2xl md:text-3xl font-black tracking-tight uppercase leading-none" data-testid="text-title">Backbin</h1>
-            </div>
+            </a>
             <a
               href="https://sleek.bio/larslentz"
               target="_blank"
@@ -55,9 +57,6 @@ function Empty({ b }: { b: ReturnType<typeof useBackbin> }) {
         <div className="mt-8 flex flex-wrap gap-3">
           <button className="btn btn-p !px-5 !py-3 !text-sm" onClick={() => input.current?.click()} disabled={busy} data-testid="button-upload">
             <Upload className="w-4 h-4" /> Choose a file
-          </button>
-          <button className="btn !px-5 !py-3 !text-sm" onClick={() => b.loadDemo()} disabled={busy} data-testid="button-demo">
-            <Disc3 className="w-4 h-4" /> Listen to the demo
           </button>
         </div>
         {busy && <Busy b={b} />}
