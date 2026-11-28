@@ -1,0 +1,53 @@
+export interface ModuleSettings { bypass: boolean; params: Record<string, number> }
+export interface Settings { age: number; seed: number; lockSeed: boolean; era: string; rpm: number; mono: boolean; modules: Record<string, ModuleSettings> }
+export interface Preset { id: string; name: string; description?: string; settings: Settings }
+const c = (key: string, label: string, min: number, max: number, step = 1, unit = '%') => ({key,label,min,max,step,unit});
+export const ERAS = ['1930s–40s shellac 78','1950s','1960s','1970s','1980s','1990s'];
+export const MODULES = [
+  {id:'width',name:'Stereo width',description:'Narrow the image. Keep the low end in the center.',controls:[c('width','Width',0,100),c('bassMono','Bass-to-mono',40,400,1,'Hz'),c('mono','Mono sum',0,1,1,'')]},
+  {id:'saturation',name:'Saturation & groove wear',description:'Soft groove overload and increasing inner-groove wear.',controls:[c('drive','Drive',0,100),c('wear','Inner-groove wear',0,100)]},
+  {id:'motion',name:'Wow, flutter & warp',description:'Fractional-delay pitch movement, drift and RPM-synced warp.',controls:[c('wow','Wow depth',0,100),c('wowRate','Wow rate',0.1,5.9,0.1,'Hz'),c('flutter','Flutter depth',0,100),c('flutterRate','Flutter rate',6,100,1,'Hz'),c('drift','Slow drift',0,100),c('warp','Record warp',0,100)]},
+  {id:'eq',name:'Band-limit & EQ',description:'Era-shaped bandwidth with an imperfect playback curve.',controls:[c('highpass','High-pass',40,250,1,'Hz'),c('lowpass','Low-pass',4000,16000,100,'Hz'),c('tilt','RIAA mismatch',-3,3,0.1,'dB'),c('presence','Mid presence',0,6,0.1,'dB')]},
+  {id:'compression',name:'Pressing glue',description:'One-knob dynamics for a more cohesive pressing.',controls:[c('glue','Glue',0,100)]},
+  {id:'ghost',name:'Ghost / pre-echo',description:'A faint impression of material from the next groove.',controls:[c('mix','Pre-echo',0,20,0.1),c('time','Look-ahead',0.05,1.8,0.05,'s')]},
+  {id:'surface',name:'Surface noise',description:'Seeded dust, Poisson clicks, pops and scratches. Duck under music.',controls:[c('dust','Dust',0,100),c('crackle','Crackle density',0,100),c('pop','Pop level',0,100),c('scratch','Scratch frequency',0,20,0.1,'/s'),c('color','Noise color',0,100),c('duck','Noise ducking',0,100),c('sample','Uploaded noise mix',0,100)]},
+  {id:'hum',name:'Hum & rumble',description:'Mains hum, harmonics and low turntable rumble.',controls:[c('hum','Hum level',0,100),c('frequency','Mains frequency',50,60,10,'Hz'),c('rumble','Rumble',0,100)]},
+  {id:'tape',name:'Dropouts & cassette',description:'Momentary tone/level dips and a dubbed cassette texture.',controls:[c('dropouts','Dropouts',0,100),c('hiss','Tape hiss',0,100),c('dub','Cassette dub',0,100)]},
+  {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,25),c('size','Decay',0.1,1.2,0.05,'s')]},
+  {id:'intro',name:'Needle drop & lead-out',description:'Optional lead-in noise and spindown or locked-groove ending.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,3,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
+];
+export function defaults(): Settings {
+  const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,0.3,65,60,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],intro:[0,0,0]};
+  return {age:55,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:false,params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
+}
+export function eraSettings(s:Settings,era:string):Settings {
+  const n=structuredClone(s), i=ERAS.indexOf(era); if(i<0)return n;
+  n.era=era; n.rpm=i===0?78:33.333333; n.mono=i<2;
+  Object.assign(n.modules.eq.params,{highpass:[180,130,85,65,45,40][i],lowpass:[4500,6500,9000,11000,14000,16000][i]});
+  n.modules.width.params.width=[0,10,50,72,90,100][i];
+  n.modules.surface.params.dust=[70,48,34,23,14,7][i]; return n;
+}
+const preset=(id:string,name:string,description:string,age:number,era:string,changes:Record<string,Record<string,number>>={}):Preset=>{
+  const s=eraSettings(defaults(),era);s.age=age;
+  for(const [id,p]of Object.entries(changes))Object.assign(s.modules[id].params,p);
+  return {id,name,description,settings:s};
+};
+export const BUILTIN_PRESETS:Preset[]=[
+  preset('shellac','1950s Shellac 78','Narrow, smoky and beautifully imperfect.',82,ERAS[0]),
+  preset('thrift','70s Thrift-Store LP','A little dust. A lot of character.',58,'1970s'),
+  preset('warped','Warped Library Record','Sun-warped grooves and drifting pitch.',80,'1960s',{motion:{wow:66,warp:70,drift:45}}),
+  preset('jazz','Dusty Jazz Find','Warm mids, soft edges, late-night crackle.',64,'1960s',{eq:{presence:2.8,lowpass:8500},surface:{dust:36,crackle:32}}),
+  preset('cassette','Basement Cassette Dub','A record, a tape deck, a generation lost.',74,'1980s',{tape:{hiss:50,dub:70,dropouts:40},motion:{flutter:35}}),
+  preset('mint','Barely Played Mint Copy','Subtle warmth. Carefully kept.',18,'1990s',{surface:{dust:7,crackle:4,pop:0,scratch:0},saturation:{drive:12,wear:3}}),
+];
+// Imported presets are rebuilt from the known schema; arbitrary properties never enter DSP.
+export function validateSettings(value:unknown):Settings {
+  if(!value||typeof value!=='object')throw Error('Invalid preset settings.');
+  const v=value as Settings,n=defaults();
+  if(typeof v.age!=='number'||!Number.isFinite(v.age))throw Error('Preset must contain a valid Age.');
+  n.age=Math.max(0,Math.min(100,v.age)); n.seed=Number(v.seed)>>>0;n.lockSeed=v.lockSeed!==false;
+  if(ERAS.includes(v.era))n.era=v.era;
+  if(v.rpm>=33&&v.rpm<34)n.rpm=33.333333;else if([78,45].includes(v.rpm))n.rpm=v.rpm;n.mono=!!v.mono;
+  for(const m of MODULES){const src=v.modules?.[m.id];if(!src)continue;n.modules[m.id].bypass=!!src.bypass;for(const c of m.controls){const x=src.params?.[c.key];if(typeof x==='number'&&Number.isFinite(x))n.modules[m.id].params[c.key]=Math.max(c.min,Math.min(c.max,x));}}
+  return n;
+}

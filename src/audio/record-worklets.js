@@ -1,0 +1,83 @@
+/* All random decisions happen on the audio thread using independent seeded streams.
+   No wall clock or Math.random: rendering the same settings is reproducible. */
+class RecordProcessor extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    const p=options.processorOptions;
+    this.s=p.settings; this.kind=p.kind;this.duration=p.duration||1;
+    this.offset=p.offset||0;this.start=p.start||0;this.sample=p.noise||null;
+    this.frame=0;this.state=(this.s.seed ^ ({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;
+    this.low=[0,0];this.prev=[0,0];this.rings=[new Float32Array(16384),new Float32Array(16384)];this.write=0;
+    this.drift=0;this.target=0;this.clicks=[];this.env=0;this.dip=0;this.noiseLow=0;
+    this.disposed=false;
+    this.port.onmessage=e=>{if(e.data.dispose){this.disposed=true;return;}if(e.data.settings){const next=e.data.settings;if(next.seed!==this.s.seed){this.state=(next.seed^({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;this.clicks=[];}this.s=next;}};
+  }
+  random(){let x=this.state;x^=x<<13;x^=x>>>17;x^=x<<5;this.state=x>>>0;return this.state/4294967296;}
+  process(inputs,outputs){
+    if(this.disposed)return false;
+    const input=inputs[0],out=outputs[0],s=this.s,p=s.modules[this.kind].params,a=s.age/100;
+    for(let i=0;i<out[0].length;i++){
+      const t=this.frame/sampleRate,track=Math.max(0,t-this.start+this.offset);
+      const l=input[0]?.[i]||0,r=input[1]?.[i]??l;
+      let L=l,R=r;
+      if(this.kind==='width'){
+        const mid=(l+r)*.5,side=(l-r)*.5;
+        const coeff=1-Math.exp(-2*Math.PI*p.bassMono/sampleRate);
+        this.low[0]+=coeff*(side-this.low[0]);
+        const width=s.mono||p.mono?0:1-a*(1-p.width/100);
+        const wide=(side-this.low[0]*a)*width;L=mid+wide;R=mid-wide;
+      }else if(this.kind==='saturation'){
+        const wear=p.wear/100*a*Math.min(1,track/this.duration),drive=1+p.drive/100*a*5+wear*2;
+        const norm=Math.tanh(drive);
+        const strength=Math.min(1,a*p.drive/100*2+wear);
+        const dist=x=>x+strength*(Math.tanh((x+wear*.07*x*x)*drive)/norm-x);
+        L=dist(l);R=dist(r);
+      }else if(this.kind==='motion'){
+        if(this.frame%Math.max(1,Math.floor(sampleRate*.6))===0)this.target=this.random()*2-1;
+        this.drift+=(this.target-this.drift)/sampleRate;
+        const rev=2*Math.PI*s.rpm/60*t;
+        const wobble=a*(p.wow/100*.004*Math.sin(2*Math.PI*p.wowRate*t)+p.flutter/100*.00025*Math.sin(2*Math.PI*p.flutterRate*t)+p.drift/100*.003*this.drift+p.warp/100*.003*Math.sin(rev));
+        const delay=(.014+wobble)*sampleRate;
+        let pos=(this.write-delay+16384)%16384,idx=Math.floor(pos),f=pos-idx;
+        const level=1-p.warp/100*a*.07*Math.cos(rev);
+        for(let ch=0;ch<2;ch++){this.rings[ch][this.write]=ch===0?l:r;const y=this.rings[ch][idx]*(1-f)+this.rings[ch][(idx+1)%16384]*f;out[ch][i]=y*level;}
+        this.write=(this.write+1)%16384;this.frame++;continue;
+      }else if(this.kind==='surface'){
+        const level=Math.max(Math.abs(l),Math.abs(r));this.env+=(level-this.env)*(level>this.env?.02:.0004);
+        const duck=1/(1+this.env*p.duck/100*14);
+        const raw=this.random()*2-1;this.noiseLow+=.04*(raw-this.noiseLow);
+        let noise=(raw*(1-p.color/100)+this.noiseLow*2*p.color/100)*p.dust/100*.035;
+        // Bernoulli hazard is the per-sample discretization of a Poisson process.
+        if(this.random()<1-Math.exp(-(p.crackle*.7+p.scratch)/sampleRate)){
+          const scratch=this.random()<p.scratch/(p.crackle*.7+p.scratch||1);
+          this.clicks.push({age:0,len:Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)),amp:(this.random()*2-1)*(scratch?.12:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)});
+        }
+        for(let n=this.clicks.length-1;n>=0;n--){const c=this.clicks[n],u=c.age/c.len;noise+=c.amp*(c.shape===0?Math.exp(-u*8):c.shape===1?Math.sin(u*Math.PI*6)*Math.exp(-u*6):(1-u)*(c.age%2?1:-1));if(++c.age>=c.len)this.clicks.splice(n,1);}
+        if(this.sample?.length)noise+=this.sample[Math.floor(track*sampleRate)%this.sample.length]*p.sample/100*.3;
+        // A quiet bed remains audible during the optional lead-in/out.
+        const ip=s.modules.intro;const outside=!ip.bypass&&(t<this.start||track>this.duration);
+        const needle=!ip.bypass&&this.start>0&&t<.08?Math.sin(t*sampleRate*.04)*Math.exp(-t*80)*.28:0;
+        noise=(noise+(outside?raw*.025:0)+needle)*a*duck;
+        L=l+noise;R=r+noise*.94;
+      }else if(this.kind==='hum'){
+        const phase=2*Math.PI*p.frequency*t;
+        this.noiseLow+=.002*((this.random()*2-1)-this.noiseLow);
+        const n=a*(p.hum/100*.018*(Math.sin(phase)+.3*Math.sin(phase*2)+.14*Math.sin(phase*3))+this.noiseLow*p.rumble/100*.35);
+        L=l+n;R=r+n;
+      }else if(this.kind==='tape'){
+        if(this.random()<p.dropouts/100*a*.9/sampleRate)this.dip=Math.floor(sampleRate*(.015+this.random()*.1));
+        const dip=this.dip>0?(this.dip--,.35):1;
+        const coef=1-Math.exp(-2*Math.PI*(18000-p.dub/100*a*14000)*(dip<1?.25:1)/sampleRate);
+        this.low[0]+=coef*(l-this.low[0]);this.low[1]+=coef*(r-this.low[1]);
+        const h=(this.random()*2-1)*p.hiss/100*a*.018;
+        const dub=p.dub/100*a;
+        L=(l+(this.low[0]-l)*dub)*dip+h;R=(r+(this.low[1]-r)*dub)*dip+h*.8;
+      }
+      out[0][i]=L;out[1][i]=R;this.frame++;
+    }
+    return true;
+  }
+}
+for(const kind of ['width','saturation','motion','surface','hum','tape']){
+  registerProcessor(`backbin-${kind}`,class extends RecordProcessor{constructor(options){options.processorOptions.kind=kind;super(options);}});
+}
