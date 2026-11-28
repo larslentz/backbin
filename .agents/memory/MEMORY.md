@@ -1,0 +1,1 @@
+- [GitHub workflow push permissions](github-workflow-push.md) — token-authenticated workflow pushes must avoid the environment's GitHub proxy rewrite.
