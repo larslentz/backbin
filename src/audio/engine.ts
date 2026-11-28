@@ -38,7 +38,14 @@ export async function createGraph(c:BaseAudioContext,buffer:AudioBuffer,s:Settin
   dry.gain.value=0;wet.gain.value=1;
   const ip=s.modules.intro;
   source.start(start,Math.min(offset,buffer.duration-.001));
-  if(!ip.bypass&&ip.params.spindown&&buffer.duration-offset>2){const end=start+buffer.duration-offset;source.playbackRate.setValueAtTime(1,end-2);source.playbackRate.exponentialRampToValueAtTime(.08,end);sourceLevel.gain.setValueAtTime(1,end-1);sourceLevel.gain.linearRampToValueAtTime(0,end);source.stop(end+.01);}
+  if(!ip.bypass&&ip.params.spindown){
+    const remaining=buffer.duration-offset,end=start+remaining,spin=Math.min(2,remaining),fade=Math.min(1,remaining);
+    source.playbackRate.setValueAtTime(1,end-spin);
+    source.playbackRate.exponentialRampToValueAtTime(.08,end);
+    sourceLevel.gain.setValueAtTime(1,end-fade);
+    sourceLevel.gain.linearRampToValueAtTime(0,end);
+    source.stop(end+.01);
+  }
   return {modules,source,dry,wet,analyser,dispose(){try{source.stop();}catch{}source.disconnect();source.buffer=null;sourceLevel.disconnect();dry.disconnect();wet.disconnect();analyser.disconnect();limiter.disconnect();ceiling.disconnect();modules.forEach(m=>m.dispose());}};
 }
 export async function render(buffer:AudioBuffer,s:Settings,noise:AudioBuffer|null,onProgress:(p:number)=>void,preview=false){

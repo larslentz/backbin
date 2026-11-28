@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {BUILTIN_PRESETS,defaults,eraSettings,validateSettings,type Settings,type Preset} from '../audio/settings';
+import {BUILTIN_PRESETS,defaults,eraSettings,validateSettings,playbackStructureKey,type Settings,type Preset} from '../audio/settings';
 import {createGraph,makeDemo,render,rms,type Graph} from '../audio/engine';
 import {download,mp3,wav24} from '../audio/export';
 import {renderWaveform,type WaveformOverview} from '../audio/waveform';
@@ -48,7 +48,7 @@ export function useBackbin(){
   const seek=(seconds:number)=>{const pos=Math.max(0,Math.min(state.current.buffer?.duration||0,seconds));setPosition(pos);if(state.current.playing)void start(pos);};
   useEffect(()=>{compare();},[original,loudnessMatch,processed]);
   useEffect(()=>{
-    const key=JSON.stringify([settings.seed,settings.modules.room.params.size,settings.modules.ghost.params.time]);
+    const key=playbackStructureKey(settings);
     const g=graph.current;
     if(g&&structural.current&&structural.current!==key)void start(currentPosition());
     else if(g)g.modules.forEach(m=>m.update(settings));

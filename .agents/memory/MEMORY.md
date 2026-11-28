@@ -1,1 +1,2 @@
 - [GitHub workflow push permissions](github-workflow-push.md) — token-authenticated workflow pushes must avoid the environment's GitHub proxy rewrite.
+- [Spindown preset compatibility](spindown-compatibility.md) — preserve existing off/on preset semantics when changing the spindown interface.

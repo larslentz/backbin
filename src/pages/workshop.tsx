@@ -230,7 +230,19 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
               </div>
               {isOpen && (
                 <div className="px-3 pb-3 grid sm:grid-cols-2 gap-x-4 gap-y-2 rise" style={{ animationDuration: '.3s' }}>
-                  {m.controls.map((c) => (
+                  {m.controls.map((c) => m.id === 'intro' && c.key === 'spindown' ? (
+                    <div key={c.key} className="sm:col-span-2">
+                      <button
+                        type="button"
+                        className={`btn ${st.params.spindown ? 'on-chip' : ''}`}
+                        disabled={bypass}
+                        aria-pressed={!!st.params.spindown}
+                        onClick={() => b.setParam(m.id, c.key, st.params.spindown ? 0 : 1)}
+                        data-testid="button-spindown"
+                      >Spindown: {st.params.spindown ? 'On' : 'Off'}</button>
+                      <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">Slows and fades the final two seconds. Hear it near the end of playback or in your export.</p>
+                    </div>
+                  ) : (
                     <Knob key={c.key} label={c.label} min={c.min} max={c.max} step={c.step} unit={c.unit} value={st?.params[c.key] ?? c.min} disabled={bypass} onChange={(v) => b.setParam(m.id, c.key, v)} testId={`slider-${m.id}-${c.key}`} />
                   ))}
                 </div>
