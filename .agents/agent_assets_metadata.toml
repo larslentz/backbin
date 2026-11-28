@@ -1,0 +1,72 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "WtUgq-crECKDFBO11NAlb"
+uri = "file://generated-artifacts/backbin-social/01-introducing-backbin.png"
+type = "image"
+title = "01 — Make new sound old"
+description = "1080 × 1350 PNG for Instagram and Facebook. Upload in numbered order as a five-slide carousel."
+logical_id = "022edc94-b27c-4ca6-ad51-c85454491cb3"
+content_hash = "sha256:14c3235eb915880ab1f7d9ac37a55ed1c0a7d6d106f0265490cb23b57cde0a99"
+size = 1608927
+mtime_ms = 1795889281263
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:bc42201a-d588-4873-aa2c-fc22c96af854/022edc94-b27c-4ca6-ad51-c85454491cb3/0eac8272-df8d-49bb-a62d-72d280309202"
+storage_version_token = "1795889311856165"
+content_type = "image/png"
+
+[[outputs]]
+id = "tgzgPYcV1RhZrkPfx_7ho"
+uri = "file://generated-artifacts/backbin-social/02-vinyl-character.png"
+type = "image"
+title = "02 — Vinyl character"
+description = "1080 × 1350 PNG for Instagram and Facebook. Upload in numbered order as a five-slide carousel."
+logical_id = "c6a2894c-2369-40df-b771-06051e97886a"
+content_hash = "sha256:b30210148b301f9176ac55f58b5dad00b036d684aa58f8f92f161d8fc9898191"
+size = 1601903
+mtime_ms = 1795889282221
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:bc42201a-d588-4873-aa2c-fc22c96af854/c6a2894c-2369-40df-b771-06051e97886a/43ec55e3-2a10-4b0c-b08a-48d2a1d17ab3"
+storage_version_token = "1795889312484972"
+content_type = "image/png"
+
+[[outputs]]
+id = "zaqgZn-ISAflwW8ZTQdDK"
+uri = "file://generated-artifacts/backbin-social/03-sample-your-own.png"
+type = "image"
+title = "03 — Sample your own recordings"
+description = "1080 × 1350 PNG for Instagram and Facebook. Upload in numbered order as a five-slide carousel."
+logical_id = "3f8b0de2-a6fc-414c-8563-13a2524a3e8b"
+content_hash = "sha256:62ef5c22760fe73d8fd3c2acc87d18e0917dae35b3c0671f4648c0335a74453e"
+size = 1534119
+mtime_ms = 1795889283236
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:bc42201a-d588-4873-aa2c-fc22c96af854/3f8b0de2-a6fc-414c-8563-13a2524a3e8b/1f231996-cfd7-4544-ac16-b8ed2f582bee"
+storage_version_token = "1795889313184103"
+content_type = "image/png"
+
+[[outputs]]
+id = "HmP--s3_GpYusaxI6Oqr2"
+uri = "file://generated-artifacts/backbin-social/04-private-by-design.png"
+type = "image"
+title = "04 — Private by design"
+description = "1080 × 1350 PNG for Instagram and Facebook. Upload in numbered order as a five-slide carousel."
+logical_id = "1bb4af39-9ddf-4efa-a6fc-537fc5b8c148"
+content_hash = "sha256:d410a003bd662453970ced044eef3c6346d15efd83fd0f9d35002ee93f1cd1a6"
+size = 1428742
+mtime_ms = 1795889284273
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:bc42201a-d588-4873-aa2c-fc22c96af854/1bb4af39-9ddf-4efa-a6fc-537fc5b8c148/68b51ec8-fadd-4f59-86d8-b82a5d144d30"
+storage_version_token = "1795889313803335"
+content_type = "image/png"
+
+[[outputs]]
+id = "RBFtbj9kz7Q8ffWaTPZiS"
+uri = "file://generated-artifacts/backbin-social/05-try-backbin.png"
+type = "image"
+title = "05 — Try Backbin"
+description = "1080 × 1350 PNG for Instagram and Facebook. Upload in numbered order as a five-slide carousel."
+logical_id = "de971bab-efd0-4651-bd49-855b78833ad2"
+content_hash = "sha256:ae0bfc3cf8af2908af236baef11cb767db312ac4a1f1914fb417792ea5cf295a"
+size = 1526167
+mtime_ms = 1795889285276
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:bc42201a-d588-4873-aa2c-fc22c96af854/de971bab-efd0-4651-bd49-855b78833ad2/f0d11526-173f-4ef9-b715-28e0cba50474"
+storage_version_token = "1795889314439163"
+content_type = "image/png"
