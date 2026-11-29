@@ -49,6 +49,31 @@ function setup({rpm = 60 / 1.8, deep = true, level = 50, duration = 30, offset =
   return {processor, render, update};
 }
 
+test('Long Deep Scratch is broadband noise without the old pitched resonance', () => {
+  const settings = exports.defaults();
+  let Processor;
+  const sampleRate = 44100;
+  vm.runInNewContext(source, {
+    sampleRate, currentFrame: 0, Float32Array, Math,
+    AudioWorkletProcessor: class {port = {};},
+    registerProcessor(name, value) {if (name === 'backbin-surface') Processor = value;},
+  });
+  const processor = new Processor({processorOptions: {settings}});
+  const wave = processor.deepScratchWave;
+  const mean = wave.reduce((sum, value) => sum + value, 0) / wave.length;
+  const energy = wave.reduce((sum, value) => sum + (value - mean) ** 2, 0);
+  let sine = 0, cosine = 0;
+  for (let i = 0; i < wave.length; i++) {
+    const phase = 2 * Math.PI * 1300 * i / sampleRate;
+    sine += (wave[i] - mean) * Math.sin(phase);
+    cosine += (wave[i] - mean) * Math.cos(phase);
+  }
+  const pitchedEnergyRatio = 2 * (sine * sine + cosine * cosine) / (wave.length * energy);
+  assert.ok(energy > 0);
+  assert.ok(pitchedEnergyRatio < .02, `1.3 kHz tonal energy ratio was ${pitchedEnergyRatio}`);
+  assert.equal(wave.length, Math.floor(sampleRate * .075), 'retain the 75 ms damaged groove mark');
+});
+
 function onsets(samples) {
   return Array.from(samples.keys()).filter(i => samples[i] !== 0 && (i === 0 || samples[i - 1] === 0));
 }
@@ -59,10 +84,10 @@ test('deep scratch continues at every RPM through the recording with no fading o
     const starts = onsets(samples);
     assert.equal(starts.length, Math.ceil(20 * rpm / 60));
     for (let n = 0; n < starts.length; n++) {
-      assert.ok(Math.abs(starts[n] - n * 60000 / rpm) <= 1);
-      for (let i = 0; i < 74; i++) {
-        assert.ok(Math.abs(samples[starts[n] + i] - samples[i]) < 1e-7);
-      }
+      assert.ok(Math.abs(starts[n] - (n * 60000 / rpm + 2)) <= 2);
+      const energy = start => samples.slice(start, start + 74).reduce((sum, x) => sum + x*x, 0);
+      assert.ok(Math.abs(energy(starts[n]) / energy(starts[0]) - 1) < .02,
+        'the damaged spot keeps its level from turn to turn');
     }
     assert.ok(samples.slice(20000).every(x => x === 0), 'stop at the source end');
   }

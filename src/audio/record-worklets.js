@@ -23,8 +23,11 @@ class RecordProcessor extends AudioWorkletProcessor {
       state^=state<<13;state^=state>>>17;state^=state<<5;
       const raw=(state>>>0)/4294967296*2-1;
       low+=.12*(raw-low);
-      const t=i/sampleRate,u=i/wave.length;
-      wave[i]=((raw-low)*.65+Math.cos(2*Math.PI*1300*t)*.35)*(1-u)*(1-u);
+      const u=i/wave.length;
+      // Keep the mark broadband and rough. A tonal resonance made the repeat
+      // sound synthetic; use a brief attack and a tapered high-passed noise burst.
+      const attack=Math.min(1,i/(sampleRate*.002));
+      wave[i]=(raw-low)*.9*attack*(1-u)*(1-u);
     }
     return wave;
   }
