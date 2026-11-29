@@ -254,8 +254,11 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                             <li>8–15/min: Frequent — Thrift-store copy</li>
                             <li>20–30/min: Heavy — Beat-up bin find</li>
                           </ul>
-                          <p className="mt-2">Average randomized rate; event timing varies. Age controls scratch level, not frequency.</p>
+                          <p className="mt-2">Average randomized rate; event timing varies. Use Scratch level to adjust volume independently.</p>
                         </div>
+                      )}
+                      {m.id === 'surface' && c.key === 'scratchLevel' && (
+                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% mutes scratches. 25% matches the previous level; 100% is four times the amplitude. Age and Noise ducking also affect the level.</p>
                       )}
                     </div>
                   ))}

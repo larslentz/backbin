@@ -53,7 +53,7 @@ class RecordProcessor extends AudioWorkletProcessor {
         const scratchRate=p.scratch/60,eventRate=p.crackle*.7+scratchRate;
         if(this.random()<1-Math.exp(-eventRate/sampleRate)){
           const scratch=this.random()<scratchRate/(eventRate||1);
-          this.clicks.push({age:0,len:Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)),amp:(this.random()*2-1)*(scratch?.12:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)});
+          this.clicks.push({age:0,len:Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)),amp:(this.random()*2-1)*(scratch?(p.scratchLevel??25)/100*.48:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)});
         }
         for(let n=this.clicks.length-1;n>=0;n--){const c=this.clicks[n],u=c.age/c.len;noise+=c.amp*(c.shape===0?Math.exp(-u*8):c.shape===1?Math.sin(u*Math.PI*6)*Math.exp(-u*6):(1-u)*(c.age%2?1:-1));if(++c.age>=c.len)this.clicks.splice(n,1);}
         if(this.sample?.length)noise+=this.sample[Math.floor(track*sampleRate)%this.sample.length]*p.sample/100*.3;

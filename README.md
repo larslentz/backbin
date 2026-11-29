@@ -38,7 +38,7 @@ All percentage-like effect amounts are scaled by Age. Filter frequencies interpo
 | EQ | HP 40–250 Hz; LP 4–16 kHz; shelf tilt −3…+3 dB; 1.8 kHz presence 0–6 dB |
 | Compression | One-knob pressing glue |
 | Ghost | Faint upcoming original audio; 0–20% level, 0.05–1.8 s look-ahead |
-| Surface | Dust, Poisson click density, three click shapes, pop amplitude, scratch frequency 0–30 events/min, noise color, envelope-based noise ducking, optional looping uploaded noise |
+| Surface | Dust, Poisson click density, three click shapes, pop amplitude, scratch frequency 0–30 events/min, independent scratch level 0–100%, noise color, envelope-based noise ducking, optional looping uploaded noise |
 | Hum | 50/60 Hz fundamental plus harmonics; low-frequency rumble |
 | Tape | Random short level/tone dips, hiss, cassette bandwidth loss |
 | Room | Seeded stereo small-room impulse, 0–25% mix, 0.1–1.2 s decay |
@@ -62,6 +62,8 @@ Run the loading/recovery and bounded-memory waveform regression checks from the 
 Six factory presets are JSON-compatible objects. Save/rename/delete presets locally or import/export a JSON bundle with `{ app: "Backbin", version: 1, presets: [...] }`. Each preset contains `{ id, name, settings }`. Imports rebuild settings from bounded known controls and generate fresh local IDs.
 
 Scratch frequency is stored and interpreted as events per minute, including existing custom presets; old numeric values are not converted from seconds. The slider supports 0–30 events/min in 0.1 steps so existing fractional values remain usable. Suggested ranges: 0 off, 1–2 rare, 3–6 occasional, 8–15 frequent, 20–30 heavy. Factory scratch rates are Shellac 24/min, Thrift-Store LP 12/min, Warped Library Record 8/min, Dusty Jazz 5/min, Cassette Dub 3/min, and Mint 0/min. Event spacing is randomized; Age changes scratch level, not its average rate.
+
+Scratch level adjusts scratch amplitude independently of frequency, crackle, and pop level. Its default of 25% preserves the previous scratch amplitude; 0% mutes scratches and 100% gives four times that amplitude (about +12 dB before ducking, Age, and output protection). Older presets without this control receive the 25% default. Raising the level does not reroll or move scratch events.
 
 ## Add a module
 1. Add a descriptor and defaults in `settings.ts`. Advanced controls are generated from its metadata.
