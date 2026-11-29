@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Play, Pause, Repeat, Upload, Dices, Lock, Unlock, Download, Save, Pencil, Trash2,
+  Play, Pause, SkipBack, SkipForward, Repeat, Upload, Dices, Lock, Unlock, Download, Save, Pencil, Trash2,
   FileUp, FileDown, X, Check, Keyboard, ShieldCheck, ChevronDown, Power, AudioLines,
 } from 'lucide-react';
 import { useBackbin } from '../hooks/useBackbin';
@@ -361,8 +361,14 @@ export default function Workshop() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3 mt-4">
+              <button type="button" className="btn !p-2" onClick={() => b.seek(0)} aria-label="Go to beginning" title="Go to beginning" data-testid="button-to-beginning">
+                <SkipBack className="w-4 h-4" />
+              </button>
               <button className="w-12 h-12 rounded-full grid place-items-center bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] transition-transform hover:scale-105 active:scale-95" onClick={b.togglePlay} aria-label={b.playing ? 'Pause' : 'Play'} data-testid="button-play">
                 {b.playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+              </button>
+              <button type="button" className="btn !p-2" onClick={() => b.seek(b.duration > 3 ? b.duration - 3 : b.duration * 0.85)} aria-label="Go to ending" title="Go to ending" data-testid="button-to-ending">
+                <SkipForward className="w-4 h-4" />
               </button>
               <span className="mono text-xs" data-testid="text-time">{fmt(b.position)} / {fmt(b.duration)}</span>
               <Toggle on={b.loop} onClick={() => b.setLoop(!b.loop)} testId="button-loop" title="Loop"><Repeat className="w-3.5 h-3.5" /> Loop</Toggle>
