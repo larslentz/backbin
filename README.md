@@ -65,6 +65,10 @@ Scratch frequency is stored and interpreted as events per minute, including exis
 
 Scratch level adjusts scratch amplitude independently of frequency, crackle, and pop level. Its default of 25% preserves the previous scratch amplitude; 0% mutes scratches and 100% gives four times that amplitude (about +12 dB before ducking, Age, and output protection). Older presets without this control receive the 25% default. Raising the level does not reroll or move scratch events.
 
+Clustering (0–100%) groups scratch arrivals into short clumps separated by longer quiet gaps. At 0%, arrivals remain independently random, exactly as before. Higher values use a seeded, self-exciting arrival process with a 0.4-second decay and a branching ratio up to 0.75; the background rate is reduced to retain Scratch frequency as the long-run average, not to add extra scratches overall. Short clips can vary substantially. This affects regular and deep scratch arrivals, not crackle/pop density, volume, or the timing of optional revolution repeats. Old presets default to 0%. Playback and export use the same process.
+
+Deep Scratch lengthens each scratch from 25 ms to 75 ms for a heavier scrape. Repeat per revolution replays the same mark three more times at 65% of the preceding amplitude. Turn timing follows the selected RPM (60/RPM seconds), including live RPM changes: about 1.80 s at 33⅓, 1.33 s at 45, and 0.77 s at 78. Repeats apply to regular and deep scratches, not pops or crackle; Scratch frequency sets the rate of new marks, not their repeats. Both options default off, including in older presets, and use the existing Scratch level, Age, and ducking controls. Playback and export share this processing.
+
 ## Add a module
 1. Add a descriptor and defaults in `settings.ts`. Advanced controls are generated from its metadata.
 2. Create `src/audio/modules/your-module.ts` extending `DSPModule` (native nodes) or `WorkletModule` (audio-thread DSP).

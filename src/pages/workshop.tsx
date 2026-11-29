@@ -242,6 +242,22 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                       >Spindown: {st.params.spindown ? 'On' : 'Off'}</button>
                       <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">Slows and fades the final two seconds. Hear it near the end of playback or in your export.</p>
                     </div>
+                  ) : m.id === 'surface' && (c.key === 'deepScratch' || c.key === 'repeatScratch') ? (
+                    <div key={c.key}>
+                      <button
+                        type="button"
+                        className={`btn ${st.params[c.key] ? 'on-chip' : ''}`}
+                        disabled={bypass}
+                        aria-pressed={!!st.params[c.key]}
+                        onClick={() => b.setParam(m.id, c.key, st.params[c.key] ? 0 : 1)}
+                        data-testid={`button-${c.key}`}
+                      >{c.label}: {st.params[c.key] ? 'On' : 'Off'}</button>
+                      <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">
+                        {c.key === 'deepScratch'
+                          ? 'A longer, heavier scrape. Uses Scratch frequency and Scratch level.'
+                          : `Each scratch returns three times, fading on each turn. One turn at the selected RPM is ${(60 / s.rpm).toFixed(2)} s. Applies to regular and deep scratches.`}
+                      </p>
+                    </div>
                   ) : (
                     <div key={c.key}>
                       <Knob label={c.label} min={c.min} max={c.max} step={c.step} unit={c.unit} value={st?.params[c.key] ?? c.min} disabled={bypass} onChange={(v) => b.setParam(m.id, c.key, v)} testId={`slider-${m.id}-${c.key}`} />
@@ -259,6 +275,9 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                       )}
                       {m.id === 'surface' && c.key === 'scratchLevel' && (
                         <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% mutes scratches. Age and Noise ducking also affect the level.</p>
+                      )}
+                      {m.id === 'surface' && c.key === 'clustering' && (
+                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% keeps scratches independently random. Raise it for short clumps and longer quiet gaps. Scratch frequency remains the long-term average; revolution repeats are additional.</p>
                       )}
                     </div>
                   ))}

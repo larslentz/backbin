@@ -9,13 +9,17 @@ class RecordProcessor extends AudioWorkletProcessor {
     this.frame=0;this.state=(this.s.seed ^ ({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;
     this.low=[0,0];this.prev=[0,0];this.rings=[new Float32Array(16384),new Float32Array(16384)];this.write=0;
     this.drift=0;this.target=0;this.clicks=[];this.env=0;this.dip=0;this.noiseLow=0;
+    this.turn=0;this.scratchRepeats=[];this.scratchExcitation=0;
     this.disposed=false;
-    this.port.onmessage=e=>{if(e.data.dispose){this.disposed=true;return;}if(e.data.settings){const next=e.data.settings;if(next.seed!==this.s.seed){this.state=(next.seed^({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;this.clicks=[];}this.s=next;}};
+    this.port.onmessage=e=>{if(e.data.dispose){this.disposed=true;return;}if(e.data.settings){const next=e.data.settings;if(next.seed!==this.s.seed){this.state=(next.seed^({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;this.clicks=[];this.scratchRepeats=[];this.scratchExcitation=0;}if(!next.modules.surface.params.repeatScratch)this.scratchRepeats=[];this.s=next;}};
   }
   random(){let x=this.state;x^=x<<13;x^=x>>>17;x^=x<<5;this.state=x>>>0;return this.state/4294967296;}
   process(inputs,outputs){
     if(this.disposed)return false;
     const input=inputs[0],out=outputs[0],s=this.s,p=s.modules[this.kind].params,a=s.age/100;
+    const clustering=this.kind==='surface'?(p.clustering??0)/100*.75:0;
+    const clusterDecay=Math.exp(-1/(.4*sampleRate));
+    if(!clustering||!p.scratch)this.scratchExcitation=0;
     for(let i=0;i<out[0].length;i++){
       // frame is local to this processor, but start is on the context's clock.
       // Rebuilt graphs must not mistake elapsed context time for a long lead-in.
@@ -49,12 +53,29 @@ class RecordProcessor extends AudioWorkletProcessor {
         const duck=1/(1+this.env*p.duck/100*14);
         const raw=this.random()*2-1;this.noiseLow+=.04*(raw-this.noiseLow);
         let noise=(raw*(1-p.color/100)+this.noiseLow*2*p.color/100)*p.dust/100*.035;
-        // Bernoulli hazard is the per-sample discretization of a Poisson process.
-        const scratchRate=p.scratch/60,eventRate=p.crackle*.7+scratchRate;
+        // A subcritical self-exciting process creates clumps, not a higher mean rate.
+        // Each scratch briefly raises the chance of another; lower the background
+        // rate by the branching ratio so frequency still sets the long-run average.
+        this.scratchExcitation*=clusterDecay;
+        const scratchRate=p.scratch/60*(1-clustering)+this.scratchExcitation,eventRate=p.crackle*.7+scratchRate;
         if(this.random()<1-Math.exp(-eventRate/sampleRate)){
           const scratch=this.random()<scratchRate/(eventRate||1);
-          this.clicks.push({age:0,len:Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)),amp:(this.random()*2-1)*(scratch?(p.scratchLevel??25)/100*.48:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)});
+          if(scratch)this.scratchExcitation+=clustering/.4;
+          const click={age:0,len:Math.floor(sampleRate*(scratch?(p.deepScratch?.075:.025):.0003+this.random()*.003)),amp:(this.random()*2-1)*(scratch?(p.scratchLevel??25)/100*.48:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)};
+          this.clicks.push(click);
+          // Store the same mark, not another random click. Phase follows live RPM.
+          if(scratch&&p.repeatScratch)this.scratchRepeats.push({click:{...click},nextTurn:this.turn+1,remaining:3});
         }
+        for(let n=this.scratchRepeats.length-1;n>=0;n--){
+          const repeat=this.scratchRepeats[n];
+          if(this.turn+1e-10>=repeat.nextTurn){
+            repeat.click.amp*=.65;
+            this.clicks.push({...repeat.click,age:0});
+            repeat.nextTurn++;
+            if(--repeat.remaining===0)this.scratchRepeats.splice(n,1);
+          }
+        }
+        this.turn+=s.rpm/(60*sampleRate);
         for(let n=this.clicks.length-1;n>=0;n--){const c=this.clicks[n],u=c.age/c.len;noise+=c.amp*(c.shape===0?Math.exp(-u*8):c.shape===1?Math.sin(u*Math.PI*6)*Math.exp(-u*6):(1-u)*(c.age%2?1:-1));if(++c.age>=c.len)this.clicks.splice(n,1);}
         if(this.sample?.length)noise+=this.sample[Math.floor(track*sampleRate)%this.sample.length]*p.sample/100*.3;
         // A quiet bed remains audible during the optional lead-in/out.
