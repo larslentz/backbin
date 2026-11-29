@@ -9,9 +9,24 @@ class RecordProcessor extends AudioWorkletProcessor {
     this.frame=0;this.state=(this.s.seed ^ ({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;
     this.low=[0,0];this.prev=[0,0];this.rings=[new Float32Array(16384),new Float32Array(16384)];this.write=0;
     this.drift=0;this.target=0;this.clicks=[];this.env=0;this.dip=0;this.noiseLow=0;
-    this.turn=0;this.scratchRepeats=[];this.scratchExcitation=0;
+    this.turn=this.offset*this.s.rpm/60;this.scratchExcitation=0;
+    this.deepScratchWave=this.kind==='surface'?this.makeDeepScratch():null;
     this.disposed=false;
-    this.port.onmessage=e=>{if(e.data.dispose){this.disposed=true;return;}if(e.data.settings){const next=e.data.settings;if(next.seed!==this.s.seed){this.state=(next.seed^({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;this.clicks=[];this.scratchRepeats=[];this.scratchExcitation=0;}if(!next.modules.surface.params.repeatScratch)this.scratchRepeats=[];this.s=next;}};
+    this.port.onmessage=e=>{if(e.data.dispose){this.disposed=true;return;}if(e.data.settings){const next=e.data.settings;if(next.seed!==this.s.seed){this.state=(next.seed^({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;this.clicks=[];this.scratchExcitation=0;if(this.kind==='surface')this.deepScratchWave=this.makeDeepScratch(next.seed);}this.s=next;}};
+  }
+  makeDeepScratch(seed=this.s.seed){
+    // A fixed damaged spot: reuse its waveform on every turn, without consuming
+    // the random stream that schedules ordinary scratches and crackle.
+    const wave=new Float32Array(Math.floor(sampleRate*.075));
+    let state=(seed^0x6d2b79f5)>>>0||1,low=0;
+    for(let i=0;i<wave.length;i++){
+      state^=state<<13;state^=state>>>17;state^=state<<5;
+      const raw=(state>>>0)/4294967296*2-1;
+      low+=.12*(raw-low);
+      const t=i/sampleRate,u=i/wave.length;
+      wave[i]=((raw-low)*.65+Math.cos(2*Math.PI*1300*t)*.35)*(1-u)*(1-u);
+    }
+    return wave;
   }
   random(){let x=this.state;x^=x<<13;x^=x>>>17;x^=x<<5;this.state=x>>>0;return this.state/4294967296;}
   process(inputs,outputs){
@@ -61,21 +76,18 @@ class RecordProcessor extends AudioWorkletProcessor {
         if(this.random()<1-Math.exp(-eventRate/sampleRate)){
           const scratch=this.random()<scratchRate/(eventRate||1);
           if(scratch)this.scratchExcitation+=clustering/.4;
-          const click={age:0,len:Math.floor(sampleRate*(scratch?(p.deepScratch?.075:.025):.0003+this.random()*.003)),amp:(this.random()*2-1)*(scratch?(p.scratchLevel??25)/100*.48:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)};
+          const click={age:0,len:Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)),amp:(this.random()*2-1)*(scratch?(p.scratchLevel??25)/100*.48:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)};
           this.clicks.push(click);
-          // Store the same mark, not another random click. Phase follows live RPM.
-          if(scratch&&p.repeatScratch)this.scratchRepeats.push({click:{...click},nextTurn:this.turn+1,remaining:3});
         }
-        for(let n=this.scratchRepeats.length-1;n>=0;n--){
-          const repeat=this.scratchRepeats[n];
-          if(this.turn+1e-10>=repeat.nextTurn){
-            repeat.click.amp*=.65;
-            this.clicks.push({...repeat.click,age:0});
-            repeat.nextTurn++;
-            if(--repeat.remaining===0)this.scratchRepeats.splice(n,1);
+        // One persistent mark per revolution, from the beginning to the end of
+        // the source. No random arrival, repeat limit, or fading between turns.
+        if(time>=this.start&&track<this.duration){
+          if(p.deepScratch){
+            const markFrame=Math.floor(((this.turn+1e-10)%1)*60/s.rpm*sampleRate);
+            if(markFrame<this.deepScratchWave.length)noise+=this.deepScratchWave[markFrame]*(p.deepScratchLevel??50)/100*.9;
           }
+          this.turn+=s.rpm/(60*sampleRate);
         }
-        this.turn+=s.rpm/(60*sampleRate);
         for(let n=this.clicks.length-1;n>=0;n--){const c=this.clicks[n],u=c.age/c.len;noise+=c.amp*(c.shape===0?Math.exp(-u*8):c.shape===1?Math.sin(u*Math.PI*6)*Math.exp(-u*6):(1-u)*(c.age%2?1:-1));if(++c.age>=c.len)this.clicks.splice(n,1);}
         if(this.sample?.length)noise+=this.sample[Math.floor(track*sampleRate)%this.sample.length]*p.sample/100*.3;
         // A quiet bed remains audible during the optional lead-in/out.

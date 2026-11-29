@@ -12,26 +12,25 @@ vm.runInNewContext(ts.transpileModule(
 ).outputText, {exports, structuredClone});
 const source = fs.readFileSync(new URL('../src/audio/record-worklets.js', import.meta.url), 'utf8');
 
-function setup({rpm = 60 / 1.8, deep = true, repeat = true, pop = false} = {}) {
+function setup({rpm = 60 / 1.8, deep = true, level = 50, duration = 30, offset = 0, start = 0, clock = 0} = {}) {
   const settings = exports.defaults();
   settings.age = 100;
   settings.rpm = rpm;
   settings.modules.intro.bypass = true;
   Object.assign(settings.modules.surface.params, {
-    dust: 0, duck: 0, sample: 0, scratch: pop ? 0 : 30,
-    crackle: pop ? 100 : 0, scratchLevel: 100,
-    deepScratch: +deep, repeatScratch: +repeat,
+    dust: 0, duck: 0, sample: 0, scratch: 0,
+    crackle: 0, scratchLevel: 0,
+    deepScratch: +deep, deepScratchLevel: level,
   });
   let Processor;
-  const scope = {sampleRate: 1000, currentFrame: 0, Float32Array, Math,
+  const scope = {sampleRate: 1000, currentFrame: clock, Float32Array, Math,
     AudioWorkletProcessor: class {port = {};},
     registerProcessor(name, value) {if (name === 'backbin-surface') Processor = value;},
   };
   vm.runInNewContext(source, scope);
-  const processor = new Processor({processorOptions: {settings, duration: 20}});
-  const draws = pop ? [.5, 0, .5, .5, .75, 0] : [.5, 0, 0, .75, 0];
-  let calls = 0;
-  processor.random = () => draws[calls++] ?? .5;
+  const processor = new Processor({processorOptions: {settings, duration, offset, start}});
+  // Silence the other noise sources and suppress random arrivals.
+  processor.random = () => .5;
   const render = count => {
     const samples = new Float32Array(count);
     for (let offset = 0; offset < count; offset += 128) {
@@ -54,61 +53,88 @@ function onsets(samples) {
   return Array.from(samples.keys()).filter(i => samples[i] !== 0 && (i === 0 || samples[i - 1] === 0));
 }
 
-test('deep scratches repeat three times at each selected RPM with the same fading waveform', () => {
+test('deep scratch continues at every RPM through the recording with no fading or three-repeat limit', () => {
   for (const rpm of [33.333333, 45, 78]) {
-    const samples = setup({rpm}).render(8000);
+    const samples = setup({rpm, duration: 20}).render(21000);
     const starts = onsets(samples);
-    assert.equal(starts.length, 4);
-    for (let n = 0; n < 4; n++) {
+    assert.equal(starts.length, Math.ceil(20 * rpm / 60));
+    for (let n = 0; n < starts.length; n++) {
       assert.ok(Math.abs(starts[n] - n * 60000 / rpm) <= 1);
-      for (let i = 0; i < 75; i++) {
-        assert.ok(Math.abs(samples[starts[n] + i] - samples[i] * .65 ** n) < 1e-7);
+      for (let i = 0; i < 74; i++) {
+        assert.ok(Math.abs(samples[starts[n] + i] - samples[i]) < 1e-7);
       }
     }
+    assert.ok(samples.slice(20000).every(x => x === 0), 'stop at the source end');
   }
 });
 
-test('Deep Scratch lengthens the mark; repeat is optional and never repeats pops', () => {
-  for (const deep of [false, true]) {
-    const samples = setup({deep, repeat: false}).render(8000);
-    assert.equal(onsets(samples).length, 1);
-    assert.equal(samples.filter(x => x !== 0).length, deep ? 75 : 25);
-    assert.equal(onsets(setup({deep}).render(8000)).length, 4);
+test('dedicated deep scratch level scales independently, mutes at zero, and updates live', () => {
+  const quiet = setup({level: 25}).render(4000);
+  const loud = setup({level: 100}).render(4000);
+  assert.ok(loud.some(x => Math.abs(x) > .1));
+  for (let i = 0; i < quiet.length; i++) {
+    assert.ok(Math.abs(loud[i] - quiet[i] * 4) < 1e-7);
   }
-  assert.equal(onsets(setup({pop: true}).render(8000)).length, 1);
+  assert.ok(setup({level: 0}).render(4000).every(x => x === 0));
+  assert.ok(setup({deep: false, level: 100}).render(4000).every(x => x === 0));
+  const live = setup({level: 100});
+  assert.ok(live.render(10).some(x => x !== 0));
+  live.update(s => {s.modules.surface.params.deepScratchLevel = 0;});
+  assert.ok(live.render(4000).every(x => x === 0));
+  live.update(s => {s.modules.surface.params.deepScratchLevel = 100;});
+  assert.ok(live.render(4000).some(x => x !== 0));
 });
 
-test('pending repeats follow live RPM changes and clear when disabled or reseeded', () => {
+test('deep scratch follows live RPM changes and stops immediately when disabled', () => {
   const live = setup();
   live.render(900);
   live.update(s => {s.rpm = 45;});
   const starts = onsets(live.render(4000));
   assert.ok(Math.abs(starts[0] - 667) <= 1);
-  for (const change of [
-    s => {s.modules.surface.params.repeatScratch = 0;},
-    s => {s.seed++;},
-  ]) {
-    const run = setup();
-    run.render(128);
-    run.update(change);
-    assert.equal(onsets(run.render(8000)).length, 0);
-    assert.equal(run.processor.scratchRepeats.length, 0);
-  }
+  live.update(s => {s.modules.surface.params.deepScratch = 0;});
+  assert.ok(live.render(8000).every(x => x === 0));
 });
 
-test('legacy presets default both new options off and preserve other surface settings', () => {
+test('seeking, scheduled starts and old context clocks preserve the groove position', () => {
+  const full = setup().render(8000);
+  const seek = setup({offset: 3.62, clock: 10000, start: 10}).render(2000);
+  assert.deepEqual(seek, full.slice(3620, 5620));
+  const delayed = setup({start: .2}).render(2200);
+  assert.ok(delayed.slice(0, 200).every(x => x === 0));
+  assert.deepEqual(delayed.slice(200), full.slice(0, 2000));
+});
+
+test('Deep Scratch leaves the regular noise random stream unchanged and still respects Age', () => {
+  const enabled = setup(), disabled = setup({deep: false});
+  assert.equal(enabled.processor.state, disabled.processor.state);
+  enabled.render(4000);
+  disabled.render(4000);
+  assert.equal(enabled.processor.state, disabled.processor.state);
+  const half = setup();
+  half.update(s => {s.age = 50;});
+  const fullSamples = setup().render(4000), halfSamples = half.render(4000);
+  for (let i = 0; i < fullSamples.length; i++) assert.ok(Math.abs(halfSamples[i] - fullSamples[i] * .5) < 1e-7);
+});
+
+test('old presets retain Deep Scratch enablement, gain a level, and discard the removed repeat option', () => {
   const settings = exports.defaults();
-  delete settings.modules.surface.params.deepScratch;
-  delete settings.modules.surface.params.repeatScratch;
+  settings.modules.surface.params.deepScratch = 1;
+  settings.modules.surface.params.repeatScratch = 1;
+  delete settings.modules.surface.params.deepScratchLevel;
   const restored = exports.validateSettings(settings);
-  assert.equal(restored.modules.surface.params.deepScratch, 0);
-  assert.equal(restored.modules.surface.params.repeatScratch, 0);
-  for (const [key, value] of Object.entries(settings.modules.surface.params)) {
-    assert.equal(restored.modules.surface.params[key], value);
+  assert.equal(restored.modules.surface.params.deepScratch, 1);
+  assert.equal(restored.modules.surface.params.deepScratchLevel, 50);
+  assert.equal('repeatScratch' in restored.modules.surface.params, false);
+  for (const [value, expected] of [[-1, 0], [150, 100], [75, 75]]) {
+    settings.modules.surface.params.deepScratchLevel = value;
+    assert.equal(exports.validateSettings(settings).modules.surface.params.deepScratchLevel, expected);
   }
+  const controls = exports.MODULES.find(m => m.id === 'surface').controls;
+  assert.ok(!controls.some(c => c.key === 'repeatScratch'));
+  assert.equal(controls.find(c => c.key === 'deepScratchLevel').max, 100);
 });
 
-test('both surface options toggle saved values and are disabled when bypassed', () => {
+test('Deep Scratch toggle and level work in the UI, and the repeat option is removed', () => {
   const require = createRequire(import.meta.url);
   const source = fs.readFileSync(new URL('../src/pages/workshop.tsx', import.meta.url), 'utf8')
     .replace('function Advanced(', 'export function Advanced(')
@@ -126,14 +152,14 @@ test('both surface options toggle saved values and are disabled when bypassed', 
   const b = {settings, setParam(id, key, value) {settings.modules[id].params[key] = value;}};
   function find(element, id) {
     if (!element || typeof element !== 'object') return null;
-    if (element.props?.['data-testid'] === id) return element;
+    if (element.props?.['data-testid'] === id || element.props?.testId === id) return element;
     for (const child of [Array.isArray(element) ? element : element.props?.children].flat()) {
       const match = find(child, id);
       if (match) return match;
     }
     return null;
   }
-  for (const key of ['deepScratch', 'repeatScratch']) {
+  for (const key of ['deepScratch']) {
     const button = () => find(module.exports.Advanced({b}), `button-${key}`);
     assert.equal(button().props['aria-pressed'], false);
     button().props.onClick();
@@ -145,4 +171,13 @@ test('both surface options toggle saved values and are disabled when bypassed', 
     assert.equal(button().props.disabled, true);
     settings.modules.surface.bypass = false;
   }
+  const tree = () => module.exports.Advanced({b});
+  const level = () => find(tree(), 'slider-surface-deepScratchLevel');
+  assert.equal(level().props.value, 50);
+  level().props.onChange(80);
+  assert.equal(settings.modules.surface.params.deepScratchLevel, 80);
+  assert.equal(level().props.value, 80);
+  settings.modules.surface.bypass = true;
+  assert.equal(level().props.disabled, true);
+  assert.equal(find(tree(), 'button-repeatScratch'), null);
 });

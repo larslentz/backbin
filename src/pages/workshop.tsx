@@ -242,7 +242,7 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                       >Spindown: {st.params.spindown ? 'On' : 'Off'}</button>
                       <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">Slows and fades the final two seconds. Hear it near the end of playback or in your export.</p>
                     </div>
-                  ) : m.id === 'surface' && (c.key === 'deepScratch' || c.key === 'repeatScratch') ? (
+                  ) : m.id === 'surface' && c.key === 'deepScratch' ? (
                     <div key={c.key}>
                       <button
                         type="button"
@@ -253,9 +253,7 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                         data-testid={`button-${c.key}`}
                       >{c.label}: {st.params[c.key] ? 'On' : 'Off'}</button>
                       <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">
-                        {c.key === 'deepScratch'
-                          ? 'A longer, heavier scrape. Uses Scratch frequency and Scratch level.'
-                          : `Each scratch returns three times, fading on each turn. One turn at the selected RPM is ${(60 / s.rpm).toFixed(2)} s. Applies to regular and deep scratches.`}
+                        {`A persistent scratch every ${(60 / s.rpm).toFixed(2)} s at the selected RPM, for the full recording. No fading between turns. Independent of Scratch frequency and Clustering.`}
                       </p>
                     </div>
                   ) : (
@@ -274,10 +272,13 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                         </div>
                       )}
                       {m.id === 'surface' && c.key === 'scratchLevel' && (
-                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% mutes scratches. Age and Noise ducking also affect the level.</p>
+                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% mutes random scratches. Age and Noise ducking also affect the level.</p>
+                      )}
+                      {m.id === 'surface' && c.key === 'deepScratchLevel' && (
+                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">Volume of the repeating Long Deep Scratch when enabled. 0% mutes it. Age and Noise ducking also affect the level.</p>
                       )}
                       {m.id === 'surface' && c.key === 'clustering' && (
-                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% keeps scratches independently random. Raise it for short clumps and longer quiet gaps. Scratch frequency remains the long-term average; revolution repeats are additional.</p>
+                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% keeps random scratches independently spaced. Raise it for short clumps and longer quiet gaps. Scratch frequency remains their long-term average; Long Deep Scratch is separate.</p>
                       )}
                     </div>
                   ))}
