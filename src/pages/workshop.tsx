@@ -418,7 +418,7 @@ export default function Workshop() {
       )}
 
       <footer className="mt-12 grid md:grid-cols-2 gap-4">
-        <section className="panel p-4 md:col-span-2" aria-labelledby="suggested-uses-title" data-testid="section-suggested-uses">
+        {!loaded && <section className="panel p-4 md:col-span-2" aria-labelledby="suggested-uses-title" data-testid="section-suggested-uses">
           <h2 id="suggested-uses-title" className="eyebrow mb-2">Suggested uses</h2>
           <div className="space-y-4 text-sm text-[hsl(var(--muted-foreground))]">
             <p>Backbin turns your own audio into material that sounds like it came out of a used-record bin. Here are some ways to use it.</p>
@@ -456,7 +456,7 @@ export default function Workshop() {
             </div>
             <p>Backbin processes audio on your device and doesn't grant any rights to it. It doesn't change who owns a recording, so only upload audio you have permission to use.</p>
           </div>
-        </section>
+        </section>}
         <div className="panel p-4">
           <p className="eyebrow mb-2 flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5" /> Private by design</p>
           <p className="text-sm text-[hsl(var(--muted-foreground))]">No uploads, no accounts, no audio servers. Audio is decoded, processed and exported in your browser. Presets stay in this browser's storage. The published app is cached for offline use after its first full load.</p>
