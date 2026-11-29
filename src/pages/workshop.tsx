@@ -259,6 +259,12 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                   ) : (
                     <div key={c.key}>
                       <Knob label={c.label} min={c.min} max={c.max} step={c.step} unit={c.unit} value={st?.params[c.key] ?? c.min} disabled={bypass} onChange={(v) => b.setParam(m.id, c.key, v)} testId={`slider-${m.id}-${c.key}`} />
+                      {m.id === 'intro' && c.key === 'leadIn' && (
+                        <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">Audible before the track when you press Play; also included in export.</p>
+                      )}
+                      {m.id === 'intro' && c.key === 'leadOut' && (
+                        <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">The groove continues after the track in playback and export.</p>
+                      )}
                       {m.id === 'surface' && c.key === 'scratch' && (
                         <div className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]" data-testid="scratch-frequency-guide">
                           <ul className="space-y-1">
@@ -350,7 +356,7 @@ export default function Workshop() {
                 </button>
                 <p className="text-[11px] text-[hsl(var(--muted-foreground))]" data-testid="text-loading-mode">
                   {b.waveformStatus==='stale'?'Waveform reflects earlier settings. ':''}
-                  On-demand processing. Loading a file starts no effects.
+                  On-demand visual waveform. Press Play to audition lead-in/out and spindown.
                 </p>
               </div>
             </div>

@@ -27,7 +27,7 @@ export async function renderWaveform(
   const rate = buffer.sampleRate;
   const chunkFrames = Math.ceil(WAVEFORM_CHUNK_SECONDS * rate);
   const snapshot = structuredClone(settings);
-  // Lead-in/out belong to the exported file, not the track-time waveform.
+  // Lead-in/out are transport time outside the track-time waveform.
   snapshot.modules.intro.bypass = true;
   const warmupFrames = Math.ceil(Math.max(.1, settings.modules.room.params.size) * rate);
   const lookaheadFrames = Math.ceil(settings.modules.ghost.params.time * rate);

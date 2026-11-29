@@ -59,10 +59,13 @@ test('spindown schedules pitch slowdown and fade in playback and export', async 
     const settings = defaults();
     settings.modules.intro.params.spindown = 1;
     settings.modules.intro.params.leadIn = 1.5;
-    await createGraph(context, {duration: 12}, settings, 0, null, offline);
-    const start = 10 + (offline ? 1.5 : .025);
+    settings.modules.intro.params.leadOut = .75;
+    const graph = await createGraph(context, {duration: 12}, settings, 0, null, offline);
+    const start = 11.5;
     const end = start + 12;
     assert.equal(source.starts[0][0], start);
+    assert.equal(graph.contentStart, start);
+    assert.equal(graph.endTime, end + .75, 'keep playback alive through the lead-out groove');
     assert.deepEqual(source.playbackRate.events, [['set', 1, end - 2], ['exponential', .08, end]]);
     assert.deepEqual(gains[2].gain.events, [['set', 1, end - 1], ['linear', 0, end]]);
     assert.deepEqual(source.stops, [end + .01]);
@@ -106,6 +109,12 @@ test('spindown and bypass changes invalidate playback scheduling without changin
   settings.modules.intro.bypass = false;
   settings.modules.intro.params.spindown = 0;
   assert.equal(playbackStructureKey(settings), original);
+  settings.modules.intro.params.leadIn = 1;
+  assert.notEqual(playbackStructureKey(settings), original, 'lead-in changes reschedule playback');
+  settings.modules.intro.params.leadIn = 0;
+  settings.modules.intro.params.leadOut = 1;
+  assert.notEqual(playbackStructureKey(settings), original, 'lead-out changes keep the tail alive');
+  settings.modules.intro.params.leadOut = 0;
   settings.modules.surface.params.dust = 45;
   assert.equal(playbackStructureKey(settings), original, 'ordinary effects should update without restarting');
 });

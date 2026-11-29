@@ -56,9 +56,9 @@ test('rebuilding playback on an older context does not add extra lead-in hiss', 
   const settings = defaults();
   Object.assign(settings.modules.surface.params, {crackle: 0, pop: 0, scratch: 0});
   const first = processor('surface', settings);
-  const rebuilt = processor('surface', settings, {start: 10.025, offset: 1});
+  const rebuilt = processor('surface', settings, {start: 10.025});
   for (let block = 0; block < 100; block++) {
-    const time = .1 + block * 128 / rate;
+    const time = .2 + block * 128 / rate;
     assert.deepEqual(first.process(time), rebuilt.process(time + 10),
       'noise level and seeded sequence must not depend on the context age');
   }
@@ -80,6 +80,16 @@ test('actual lead-in and lead-out still contain noise, but the track does not ga
   const bypassed = processor('surface', settings, {start: 2, duration: 1});
   assert.equal(rms(bypassed.process(.5)), 0, 'bypass disables intro noise');
   assert.equal(rms(bypassed.process(3.5)), 0, 'bypass disables outro noise');
+});
+
+test('needle drop is audible at the scheduled start on a long-lived audio context', () => {
+  const settings = silentSurfaceSettings();
+  const effect = processor('surface', settings, {start: 10.5, duration: 1});
+  assert.ok(rms(effect.process(10.5, 4096)) > 0, 'needle transient follows the scheduled start');
+  const afterDrop = processor('surface', settings, {start: 10.5, duration: 1});
+  assert.equal(rms(afterDrop.process(10.59, 1024)), 0, 'needle transient ends after its short attack');
+  const seek = processor('surface', settings, {start: 10.5, offset: .5, duration: 1});
+  assert.equal(rms(seek.process(10.5, 1024)), 0, 'seeking into a track does not trigger another needle drop');
 });
 
 test('surface samples seek using the context timeline, not time since graph creation', () => {

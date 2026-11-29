@@ -14,11 +14,11 @@ export const MODULES = [
   {id:'hum',name:'Hum & rumble',description:'Mains hum, harmonics and low turntable rumble.',controls:[c('hum','Hum level',0,100),c('frequency','Mains frequency',50,60,10,'Hz'),c('rumble','Rumble',0,100)]},
   {id:'tape',name:'Dropouts & cassette',description:'Momentary tone/level dips and a dubbed cassette texture.',controls:[c('dropouts','Dropouts',0,100),c('hiss','Tape hiss',0,100),c('dub','Cassette dub',0,100)]},
   {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,25),c('size','Decay',0.1,1.2,0.05,'s')]},
-  {id:'intro',name:'Needle drop & lead-out',description:'Lead-in/out apply to export. Spindown slows and fades the final two seconds in playback and export.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,3,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
+  {id:'intro',name:'Needle drop & lead-out',description:'Hear the lead-in, lead-out groove, and spindown in playback and export.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,3,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
 ];
 // These settings schedule source automation or rebuild nodes rather than only updating module parameters.
 export function playbackStructureKey(s:Settings):string {
-  return JSON.stringify([s.seed,s.modules.room.params.size,s.modules.ghost.params.time,s.modules.intro.bypass,s.modules.intro.params.spindown]);
+  return JSON.stringify([s.seed,s.modules.room.params.size,s.modules.ghost.params.time,s.modules.intro.bypass,s.modules.intro.params.leadIn,s.modules.intro.params.leadOut,s.modules.intro.params.spindown]);
 }
 export function defaults(): Settings {
   const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,25,0,0,50,65,60,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],intro:[0,0,0]};

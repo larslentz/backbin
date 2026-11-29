@@ -95,7 +95,8 @@ class RecordProcessor extends AudioWorkletProcessor {
         if(this.sample?.length)noise+=this.sample[Math.floor(track*sampleRate)%this.sample.length]*p.sample/100*.3;
         // A quiet bed remains audible during the optional lead-in/out.
         const ip=s.modules.intro;const outside=!ip.bypass&&(time<this.start||track>this.duration);
-        const needle=!ip.bypass&&this.start>0&&time<.08?Math.sin(time*sampleRate*.04)*Math.exp(-time*80)*.28:0;
+        const sinceStart=time-this.start;
+        const needle=!ip.bypass&&this.offset===0&&sinceStart>=0&&sinceStart<.08?raw*Math.exp(-sinceStart*80)*.28:0;
         noise=(noise+(outside?raw*.025:0)+needle)*a*duck;
         L=l+noise;R=r+noise*.94;
       }else if(this.kind==='hum'){

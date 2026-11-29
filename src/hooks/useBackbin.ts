@@ -41,7 +41,7 @@ export function useBackbin(){
       const pos=at>=state.current.buffer.duration-.02?0:Math.max(0,at),s=state.current;
       const g=await createGraph(c,s.buffer!,s.settings,pos,noise.current);
       if(token!==playToken.current){g.dispose();return;}
-      graph.current=g;offset.current=pos;started.current=c.currentTime+.025;setPlaying(true);compare();
+      graph.current=g;offset.current=pos;started.current=g.contentStart;setPlaying(true);compare();
     }catch(e){fail(e);setPlaying(false);recordOperation('ready');}
   };
   const togglePlay=()=>{if(state.current.playing)stop();else void start();};
@@ -95,7 +95,7 @@ export function useBackbin(){
       const g=graph.current,c=context.current,s=state.current;
       if(g&&c&&s.buffer){
         const pos=currentPosition();setPosition(pos);
-        if(pos>=s.buffer.duration-.02){if(s.loop)void start(0);else{stop();setPosition(s.buffer.duration);}}
+        if(c.currentTime>=g.endTime-.02){if(s.loop)void start(0);else{stop();setPosition(s.buffer.duration);}}
         if(frame++%3===0){g.analyser.getFloatTimeDomainData(data);let p=0;for(const x of data)p=Math.max(p,Math.abs(x));setPeak(20*Math.log10(Math.max(1e-8,p)));if(p>=.998)clipUntil=performance.now()+900;setClipping(performance.now()<clipUntil);}
       }else {setPeak(-Infinity);}
       raf=requestAnimationFrame(tick);
