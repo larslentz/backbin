@@ -258,7 +258,7 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                         </div>
                       )}
                       {m.id === 'surface' && c.key === 'scratchLevel' && (
-                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% mutes scratches. 25% matches the previous level; 100% is four times the amplitude. Age and Noise ducking also affect the level.</p>
+                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% mutes scratches. Age and Noise ducking also affect the level.</p>
                       )}
                     </div>
                   ))}
