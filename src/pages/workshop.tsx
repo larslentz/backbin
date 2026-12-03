@@ -109,14 +109,90 @@ function Busy({ b }: { b: ReturnType<typeof useBackbin> }) {
 }
 
 function Meter({ peak, clipping }: { peak: number; clipping: boolean }) {
-  const pct = Math.max(0, Math.min(1, (peak + 48) / 48));
+  const displayedPeak = Number.isFinite(peak) ? peak.toFixed(1) : '-inf';
+  const scalePeak = Number.isFinite(peak) ? peak : -48;
+  const pct = Math.max(0, Math.min(1, (scalePeak + 48) / 48));
+  const ticks = [-48, -42, -36, -30, -24, -18, -12, -6, 0];
   return (
-    <div className="flex items-center gap-2 min-w-[150px]" data-testid="meter-peak">
-      <div className="relative flex-1 h-2 rounded-sm bg-[hsl(var(--muted))] overflow-hidden">
-        <div className="absolute inset-0 origin-left transition-transform duration-75" style={{ transform: `scaleX(${pct})`, background: 'linear-gradient(90deg,hsl(168 22% 45%),hsl(41 58% 52%) 75%,hsl(14 68% 54%))' }} />
+    <div
+      className="w-[220px] max-w-full min-w-[190px] shrink-0"
+      data-testid="meter-peak"
+      role="meter"
+      aria-label="Playback peak"
+      aria-valuemin={-48}
+      aria-valuemax={0}
+      aria-valuenow={Math.max(-48, Math.min(0, scalePeak))}
+      aria-valuetext={`${displayedPeak} dBFS`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="eyebrow !text-[9px] whitespace-nowrap">Playback peak</span>
+        <div className="flex items-center gap-1.5">
+          <span className="mono text-[10px] min-w-[68px] text-right tabular-nums">
+            {displayedPeak} dBFS
+          </span>
+          <span
+            className={`mono text-[10px] px-1.5 py-0.5 rounded-sm ${clipping ? 'bg-[hsl(var(--destructive))] text-white' : 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]'}`}
+            data-testid="status-clip"
+            aria-label={clipping ? 'Clipping detected' : 'No clipping'}
+          >
+            CLIP
+          </span>
+        </div>
       </div>
-      <span className="mono text-[11px] w-16 text-right">{isFinite(peak) ? peak.toFixed(1) : '-inf'} dB</span>
-      <span className={`mono text-[10px] px-1.5 py-0.5 rounded-sm ${clipping ? 'bg-[hsl(var(--destructive))] text-white' : 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]'}`} data-testid="status-clip">CLIP</span>
+
+      <div
+        className="relative mt-2 h-[66px] overflow-hidden rounded-[5px] border"
+        style={{
+          background: 'linear-gradient(180deg, hsl(26 18% 13%), hsl(24 18% 9%))',
+          borderColor: 'hsl(var(--border))',
+          boxShadow: 'inset 0 2px 8px hsl(24 20% 3% / .6), inset 0 1px hsl(38 38% 84% / .035)',
+        }}
+        aria-hidden="true"
+      >
+        <div className="absolute inset-x-2 top-0 bottom-0">
+          <div
+            className="absolute inset-x-0 top-[18px] h-[2px] rounded-full"
+            style={{
+              background: 'linear-gradient(90deg, hsl(168 22% 45%) 0%, hsl(168 22% 45%) 54%, hsl(41 58% 52%) 76%, hsl(14 68% 54%) 100%)',
+              opacity: 0.75,
+            }}
+          />
+          {ticks.map((tick) => {
+            const tickPosition = ((tick + 48) / 48) * 100;
+            return (
+              <div
+                key={tick}
+                className="absolute top-[11px] flex -translate-x-1/2 flex-col items-center"
+                style={{ left: `${tickPosition}%` }}
+              >
+                <span
+                  className="h-[12px] w-px"
+                  style={{ background: tick >= -12 ? 'hsl(14 50% 50% / .72)' : 'hsl(32 14% 47% / .72)' }}
+                />
+                <span
+                  className="mono mt-1 text-[7px] tabular-nums"
+                  style={{ color: tick >= -12 ? 'hsl(14 50% 65%)' : 'hsl(32 14% 47%)' }}
+                >
+                  {tick}
+                </span>
+              </div>
+            );
+          })}
+          <div
+            className="absolute top-[3px] z-10 h-[24px] w-[2px] -translate-x-1/2 rounded-full transition-[left] duration-100 ease-out"
+            style={{
+              left: `${pct * 100}%`,
+              background: 'hsl(41 58% 66%)',
+              boxShadow: '0 0 5px hsl(41 58% 52% / .28)',
+            }}
+          >
+            <span className="absolute -left-[2px] -top-[2px] h-[6px] w-[6px] rounded-full" style={{ background: 'hsl(41 58% 66%)' }} />
+          </div>
+          <span className="absolute bottom-[5px] right-0 mono text-[7px] uppercase tracking-[.16em]" style={{ color: 'hsl(32 14% 42%)' }}>
+            dBFS · PEAK
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
