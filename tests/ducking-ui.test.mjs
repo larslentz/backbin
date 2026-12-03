@@ -99,4 +99,5 @@ test('Ducking uses the same off-by-default power button as Small room', () => {
   view = render();
 
   assert.ok(find(view, 'slider-ducking-duck'), 'the existing ducking amount slider remains');
+  assert.match(textContent(find(view, 'module-ducking')), /Noise ducking lowers added noise during louder passages to keep the mix clear\. It is a creative option, rather than a feature of ordinary record playback\./);
 });

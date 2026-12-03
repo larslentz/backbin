@@ -356,6 +356,9 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                   ) : (
                     <div key={c.key}>
                       <Knob label={c.label} min={c.min} max={c.max} step={c.step} unit={c.unit} value={st?.params[c.key] ?? c.min} disabled={bypass} onChange={(v) => b.setParam(m.id, c.key, v)} testId={`slider-${m.id}-${c.key}`} />
+                      {m.id === 'ducking' && c.key === 'duck' && (
+                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">Noise ducking lowers added noise during louder passages to keep the mix clear. It is a creative option, rather than a feature of ordinary record playback.</p>
+                      )}
                       {m.id === 'intro' && c.key === 'leadIn' && (
                         <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">Audible before the track when you press Play; also included in export.</p>
                       )}
