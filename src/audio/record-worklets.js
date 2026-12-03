@@ -48,7 +48,7 @@ class RecordProcessor extends AudioWorkletProcessor {
         const mid=(l+r)*.5,side=(l-r)*.5;
         const coeff=1-Math.exp(-2*Math.PI*p.bassMono/sampleRate);
         this.low[0]+=coeff*(side-this.low[0]);
-        const width=s.mono||p.mono?0:1-a*(1-p.width/100);
+        const width=s.mono?0:(1-a*(1-p.width/100))*(1-p.mono/100);
         const wide=(side-this.low[0]*a)*width;L=mid+wide;R=mid-wide;
       }else if(this.kind==='saturation'){
         const wear=p.wear/100*a*Math.min(1,track/this.duration),drive=1+p.drive/100*a*5+wear*2;

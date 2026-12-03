@@ -4,7 +4,7 @@ export interface Preset { id: string; name: string; description?: string; settin
 const c = (key: string, label: string, min: number, max: number, step = 1, unit = '%') => ({key,label,min,max,step,unit});
 export const ERAS = ['1930s–40s shellac 78','1950s','1960s','1970s','1980s','1990s'];
 export const MODULES = [
-  {id:'width',name:'Stereo width',description:'Narrow the image. Keep the low end in the center.',controls:[c('width','Width',0,100),c('bassMono','Bass-to-mono',40,400,1,'Hz'),c('mono','Mono sum',0,1,1,'')]},
+  {id:'width',name:'Stereo width',description:'Narrow the image. Keep the low end in the center.',controls:[c('width','Width',0,100),c('bassMono','Bass-to-mono',40,400,1,'Hz'),c('mono','Mono sum',0,100,1,'%')]},
   {id:'saturation',name:'Saturation and groove wear',description:'Soft groove overload and increasing inner-groove wear.',controls:[c('drive','Drive',0,100),c('wear','Inner-groove wear',0,100)]},
   {id:'motion',name:'Wow, flutter and warp',description:'Fractional-delay pitch movement, drift and RPM-synced warp.',controls:[c('wow','Wow depth',0,100),c('wowRate','Wow rate',0.1,5.9,0.1,'Hz'),c('flutter','Flutter depth',0,100),c('flutterRate','Flutter rate',6,100,1,'Hz'),c('drift','Slow drift',0,100),c('warp','Record warp',0,100)]},
   {id:'eq',name:'Band-limit and EQ',description:'Era-shaped bandwidth with an imperfect playback curve.',controls:[c('highpass','High-pass',40,250,1,'Hz'),c('lowpass','Low-pass',4000,16000,100,'Hz'),c('tilt','RIAA mismatch',-3,3,0.1,'dB'),c('presence','Mid presence',0,6,0.1,'dB')]},
@@ -52,6 +52,6 @@ export function validateSettings(value:unknown):Settings {
   n.age=Math.max(0,Math.min(100,v.age)); n.seed=Number(v.seed)>>>0;n.lockSeed=v.lockSeed!==false;
   if(ERAS.includes(v.era))n.era=v.era;
   if(v.rpm>=33&&v.rpm<34)n.rpm=33.333333;else if([78,45].includes(v.rpm))n.rpm=v.rpm;n.mono=!!v.mono;
-  for(const m of MODULES){const src=v.modules?.[m.id];if(!src)continue;n.modules[m.id].bypass=!!src.bypass;for(const c of m.controls){const x=src.params?.[c.key];if(typeof x==='number'&&Number.isFinite(x))n.modules[m.id].params[c.key]=Math.max(c.min,Math.min(c.max,x));}}
+  for(const m of MODULES){const src=v.modules?.[m.id];if(!src)continue;n.modules[m.id].bypass=!!src.bypass;for(const c of m.controls){let x=src.params?.[c.key];if(typeof x==='number'&&Number.isFinite(x)){if(m.id==='width'&&c.key==='mono'&&x===1)x=100;n.modules[m.id].params[c.key]=Math.max(c.min,Math.min(c.max,x));}}}
   return n;
 }
