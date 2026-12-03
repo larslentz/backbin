@@ -404,9 +404,11 @@ export default function Workshop() {
               <div className="flex items-end justify-between">
                 <div>
                   <p className="eyebrow">Age</p>
-                  <p className="text-xs text-[hsl(var(--muted-foreground))]">One dial for how many years it sat in the bin.</p>
+                  <p className="text-xs text-[hsl(var(--muted-foreground))]">Approximate time in the bin, on a 0–50 year scale.</p>
                 </div>
-                <span className="mono text-4xl font-bold text-[hsl(var(--primary))]" data-testid="text-age">{Math.round(s.age)}</span>
+                <span className="mono text-4xl font-bold text-[hsl(var(--primary))]" data-testid="text-age">
+                  {(s.age / 2).toFixed(1)}<span className="ml-2 text-sm font-normal">years</span>
+                </span>
               </div>
               <input type="range" className="knob mt-4" min={0} max={100} step={1} value={s.age} style={{ ['--p' as string]: `${s.age}%` }} onChange={(e) => b.setAge(Number(e.target.value))} data-testid="slider-age" />
               <div className="flex justify-between mono text-[10px] text-[hsl(var(--muted-foreground))] mt-1"><span>shrinkwrapped</span><span>well loved</span><span>water damaged</span></div>
