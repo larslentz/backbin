@@ -541,7 +541,7 @@ export default function Workshop() {
         {!loaded && <section className="panel p-4 md:col-span-2" aria-labelledby="suggested-uses-title" data-testid="section-suggested-uses">
           <h2 id="suggested-uses-title" className="eyebrow mb-2">Suggested uses</h2>
           <div className="space-y-4 text-sm text-[hsl(var(--muted-foreground))]">
-            <p className="font-bold">Backbin turns your own audio into material that sounds like it came out of a used-record bin. Here are some ways to use it.</p>
+            <p className="font-bold text-[hsl(var(--primary))]">Backbin turns your own audio into material that sounds like it came out of a used-record bin. Here are some ways to use it.</p>
             <div>
               <h3 className="font-bold text-[hsl(var(--foreground))]">Sample your own material.</h3>
               <p>Sampling old records is a big part of making music, but clearing other people's samples is slow and costly. Run your own demos, stems, and recordings through Backbin, then chop and loop them as if you'd dug them out of a back bin.</p>
