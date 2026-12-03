@@ -1,0 +1,27 @@
+@import '@fontsource/figtree/400.css';
+@import '@fontsource/figtree/500.css';
+@import '@fontsource/figtree/600.css';
+@import '@fontsource/figtree/700.css';
+
+:root,
+.dark {
+  color-scheme: dark;
+  --background: 24 16% 7%;
+  --foreground: 38 38% 84%;
+  --border: 26 14% 18%;
+  --card: 24 15% 10%;
+  --primary: 14 68% 54%;
+  --primary-foreground: 24 20% 8%;
+  --muted: 26 12% 14%;
+  --muted-foreground: 32 14% 55%;
+  --destructive: 2 62% 50%;
+  --app-font-mono: 'Space Mono', monospace;
+}
+
+.mono {
+  font-family: 'Space Mono', monospace;
+}
+
+body {
+  font-family: 'Figtree', sans-serif;
+}
