@@ -13,7 +13,7 @@ export const MODULES = [
   {id:'surface',name:'Surface noise',description:'Seeded dust, clicks, pops and RPM-synced scratches.',controls:[c('dust','Dust',0,100),c('crackle','Crackle density',0,100),c('pop','Pop level',0,100),c('scratch','Scratch frequency',0,30,0.1,'events/min'),c('scratchLevel','Scratch level',0,100),c('clustering','Clustering',0,100),c('deepScratch','Long Deep Scratch',0,1,1,''),c('deepScratchLevel','Long Deep Scratch level',0,100),c('color','Noise color',0,100),c('sample','Uploaded noise mix',0,100)]},
   {id:'hum',name:'Hum and rumble',description:'Mains hum, harmonics and low turntable rumble.',controls:[c('hum','Hum level',0,100),c('frequency','Mains frequency',50,60,10,'Hz'),c('rumble','Rumble',0,100)]},
   {id:'tape',name:'Dropouts and cassette',description:'Momentary tone/level dips and a dubbed cassette texture.',controls:[c('dropouts','Dropouts',0,100),c('hiss','Tape hiss',0,100),c('dub','Cassette dub',0,100)]},
-  {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,25),c('size','Decay',0.1,1.2,0.05,'s')]},
+  {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,40),c('size','Decay',0.1,5,0.05,'s')]},
   {id:'intro',name:'Needle drop and lead-out',description:'Hear the lead-in, lead-out groove, and spindown in playback and export.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,5,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
   {id:'ducking',name:'Ducking',description:'Real records don’t lower surface noise under music; leave Ducking off for natural playback.',controls:[c('duck','Noise ducking',0,100)]},
 ];

@@ -109,6 +109,18 @@ test('Ducking and Small room are off in defaults and every factory preset',()=>{
   assert.equal(MODULES.find(module=>module.id==='surface').controls.some(control=>control.key==='duck'),false);
 });
 
+test('Small room supports a 40% mix and five-second decay',()=>{
+  const room=MODULES.find(module=>module.id==='room');
+  assert.equal(room.controls.find(control=>control.key==='mix').max,40);
+  assert.equal(room.controls.find(control=>control.key==='size').max,5);
+  const settings=defaults();
+  settings.modules.room.params.mix=40;
+  settings.modules.room.params.size=5;
+  const validated=validateSettings(settings);
+  assert.equal(validated.modules.room.params.mix,40);
+  assert.equal(validated.modules.room.params.size,5);
+});
+
 test('neutral intensity produces identical output to older settings without the field',()=>{
   const current=defaults(),legacy={...current};delete legacy.intensity;
   for(const kind of ['saturation','motion','surface','hum','tape']){

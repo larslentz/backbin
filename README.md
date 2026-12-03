@@ -41,7 +41,7 @@ All percentage-like effect amounts are scaled by Age. Filter frequencies interpo
 | Surface | Dust, Poisson click density, three click shapes, pop amplitude, scratch frequency 0–30 events/min, independent scratch level 0–100%, noise color, optional looping uploaded noise |
 | Hum | 50/60 Hz fundamental plus harmonics; low-frequency rumble |
 | Tape | Random short level/tone dips, hiss, cassette bandwidth loss |
-| Room | Seeded stereo small-room impulse, 0–25% mix, 0.1–1.2 s decay; off by default |
+| Room | Seeded stereo small-room impulse, 0–40% mix, 0.1–5 s decay; off by default |
 | Ducking | Optional envelope-based surface-noise reduction beneath music; controlled by the section power button and off by default |
 | Intro/outro | 0–3 s needle lead-in, 0–5 s lead-out noise, optional final two-second spindown |
 
