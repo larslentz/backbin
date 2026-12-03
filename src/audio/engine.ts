@@ -68,16 +68,3 @@ export function rms(buffer:AudioBuffer){
   let sum=0,count=0;for(let ch=0;ch<buffer.numberOfChannels;ch++){const d=buffer.getChannelData(ch);for(let i=0;i<d.length;i+=32){sum+=d[i]*d[i];count++;}}
   const result=Math.sqrt(sum/Math.max(count,1));measuredRms.set(buffer,result);return result;
 }
-export function makeDemo(c:BaseAudioContext){
-  const b=c.createBuffer(2,c.sampleRate*16,c.sampleRate);
-  const chords=[[130.81,164.81,196,246.94],[110,130.81,164.81,196],[146.83,174.61,220,261.63],[98,123.47,146.83,174.61]];
-  let seed=41;const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296*2-1;};
-  for(let i=0;i<b.length;i++){const t=i/c.sampleRate,chord=chords[Math.floor(t/2)%4],beat=t%.5;
-    let v=0;for(const f of chord)v+=(Math.sin(t*f*2*Math.PI)+.24*Math.sin(t*f*4*Math.PI))*.04*(.45+.55*Math.exp(-(t%2)*2));
-    v+=.2*Math.sin(2*Math.PI*chord[0]/2*t)*Math.exp(-beat*7);
-    v+=.15*Math.sin(2*Math.PI*(48*beat+2*(1-Math.exp(-beat*30))))*Math.exp(-beat*22);
-    v+=rand()*.055*Math.exp(-(t%.25)*85);
-    const melody=chord[(Math.floor(t*2)+1)%4]*2;v+=.055*Math.sin(2*Math.PI*melody*t)*Math.exp(-beat*5);
-    const fade=Math.min(1,t*3,(16-t)*3);b.getChannelData(0)[i]=v*fade;b.getChannelData(1)[i]=(v+.018*Math.sin(t*2*Math.PI*chord[2]))*fade;
-  }return b;
-}

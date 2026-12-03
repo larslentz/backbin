@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {BUILTIN_PRESETS,defaults,eraSettings,validateSettings,playbackStructureKey,type Settings,type Preset} from '../audio/settings';
-import {createGraph,makeDemo,render,rms,type Graph} from '../audio/engine';
+import {createGraph,render,rms,type Graph} from '../audio/engine';
+import {makeSampleSession} from '../audio/sample-session';
 import {download,mp3,wav24} from '../audio/export';
 import {renderWaveform,type WaveformOverview} from '../audio/waveform';
 import {createDecodeContext,decodeLocalAudio} from '../audio/decode';
@@ -126,7 +127,7 @@ export function useBackbin(){
     setWaveformRequested(false);
     setWaveformStatus('idle');
     try{
-      const sample=makeDemo(createDecodeContext());
+      const sample=makeSampleSession(createDecodeContext());
       rms(sample);
       setBuffer(sample);
       setProcessed(null);
