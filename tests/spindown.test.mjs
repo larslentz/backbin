@@ -128,7 +128,7 @@ test('spindown button toggles saved values both ways and is disabled when bypass
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX},
   });
   const exports = {};
-  vm.runInNewContext(outputText, {exports, require(name) {
+  vm.runInNewContext(outputText, {exports, __LAST_UPDATED__: '2026-12-03T00:00:00.000Z', require(name) {
     if (name === 'react') return {
       useState: () => [{intro: true}, () => {}],
       useRef: () => ({current: null}),

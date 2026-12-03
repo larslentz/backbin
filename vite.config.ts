@@ -11,6 +11,9 @@ const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({
   base,
+  define: {
+    __LAST_UPDATED__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     tailwindcss(),

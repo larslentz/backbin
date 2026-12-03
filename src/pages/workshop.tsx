@@ -8,6 +8,12 @@ import { BUILTIN_PRESETS, MODULES, ERAS } from '../audio/settings';
 import { Record, Waveform, Knob, Toggle, fmt } from '@/components/backbin-ui';
 
 const ACCEPT = '.wav,.mp3,.flac,.aiff,.aif,.m4a,.ogg,audio/*';
+const LAST_UPDATED = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+}).format(new Date(__LAST_UPDATED__));
 
 function Header({ playing }: { playing: boolean }) {
   return (
@@ -33,8 +39,13 @@ function Header({ playing }: { playing: boolean }) {
           <p className="mono text-[11px] mt-1.5 text-[hsl(var(--muted-foreground))] tracking-wider">Make new sound old.</p>
         </div>
       </div>
-      <div className="hidden sm:flex items-center gap-2 eyebrow">
-        <ShieldCheck className="w-3.5 h-3.5 text-[hsl(var(--chart-3))]" /> Local only
+      <div className="flex flex-col items-end gap-1">
+        <div className="hidden sm:flex items-center gap-2 eyebrow">
+          <ShieldCheck className="w-3.5 h-3.5 text-[hsl(var(--chart-3))]" /> Local only
+        </div>
+        <p className="mono text-[9px] sm:text-[10px] text-[hsl(var(--muted-foreground))] whitespace-nowrap" data-testid="text-last-updated">
+          LAST UPDATED: {LAST_UPDATED}
+        </p>
       </div>
     </header>
   );

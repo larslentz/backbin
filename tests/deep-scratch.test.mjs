@@ -167,7 +167,7 @@ test('Deep Scratch toggle and level work in the UI, and the repeat option is rem
   const module = {exports: {}};
   vm.runInNewContext(ts.transpileModule(source, {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX},
-  }).outputText, {exports: module.exports, require(name) {
+  }).outputText, {exports: module.exports, __LAST_UPDATED__: '2026-12-03T00:00:00.000Z', require(name) {
     if (name === 'react') return {useState: () => [{surface: true}, () => {}], useRef: () => ({current: null})};
     if (name === 'react/jsx-runtime') return require(name);
     if (name === '../audio/settings') return exports;
