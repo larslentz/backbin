@@ -10,7 +10,7 @@ const settingsExports={};
 vm.runInNewContext(ts.transpileModule(settingsSource,{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText,{exports:settingsExports,structuredClone});
-const {defaults,validateSettings,playbackStructureKey}=settingsExports;
+const {defaults,validateSettings,playbackStructureKey,BUILTIN_PRESETS}=settingsExports;
 const sampleRate=44100;
 
 function processor(kind,settings,{duration=10,start=.025}={}){
@@ -50,6 +50,30 @@ test('intensity defaults to neutral, is clamped, and old presets remain compatib
   assert.equal(validateSettings({...base,intensity:-20}).intensity,0);
   assert.equal(playbackStructureKey({...base,intensity:100}),playbackStructureKey(base),
     'intensity updates live without rebuilding playback');
+});
+
+test('gentle and heavy-wear presets apply intensity with their source settings',()=>{
+  const byId=Object.fromEntries(BUILTIN_PRESETS.map(preset=>[preset.id,preset]));
+  const gentle=byId['gentle-wear'];
+  const heavy=byId['heavy-wear'];
+  assert.ok(gentle,'Gentle Wear is available as a built-in preset');
+  assert.ok(heavy,'Heavy Wear is available as a built-in preset');
+  assert.equal(gentle.name,'Gentle Wear');
+  assert.equal(heavy.name,'Heavy Wear');
+  assert.equal(gentle.settings.intensity,20);
+  assert.equal(heavy.settings.intensity,80);
+  assert.equal(gentle.settings.modules.surface.params.scratch,1.5);
+  assert.equal(heavy.settings.modules.surface.params.scratch,20);
+  assert.equal(heavy.settings.modules.saturation.params.wear,55);
+
+  assert.equal(JSON.stringify(validateSettings(gentle.settings)),JSON.stringify(gentle.settings));
+  assert.equal(JSON.stringify(validateSettings(heavy.settings)),JSON.stringify(heavy.settings));
+  assert.ok(BUILTIN_PRESETS.filter(preset=>!['gentle-wear','heavy-wear'].includes(preset.id))
+    .every(preset=>preset.settings.intensity===0),'existing built-in presets retain neutral intensity');
+
+  const legacyCustom={...gentle.settings};delete legacyCustom.intensity;
+  assert.equal(validateSettings(legacyCustom).intensity,0,
+    'older custom presets without intensity remain loadable');
 });
 
 test('neutral intensity produces identical output to older settings without the field',()=>{

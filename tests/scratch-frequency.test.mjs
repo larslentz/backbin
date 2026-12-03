@@ -29,7 +29,7 @@ test('scratch frequency uses a 0–30 events/min range and retains fractional cu
 });
 
 test('factory presets use intentional scratch rates across the reference ranges', () => {
-  const expected = {shellac: 24, thrift: 12, warped: 8, jazz: 5, cassette: 3, mint: 0};
+  const expected = {shellac: 24, thrift: 12, warped: 8, jazz: 5, cassette: 3, mint: 0, 'gentle-wear': 1.5, 'heavy-wear': 20};
   for (const preset of BUILTIN_PRESETS) {
     assert.equal(preset.settings.modules.surface.params.scratch, expected[preset.id]);
   }

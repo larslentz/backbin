@@ -31,8 +31,8 @@ export function eraSettings(s:Settings,era:string):Settings {
   n.modules.width.params.width=[0,10,50,72,90,100][i];
   n.modules.surface.params.dust=[70,48,34,23,14,7][i]; return n;
 }
-const preset=(id:string,name:string,description:string,age:number,era:string,changes:Record<string,Record<string,number>>={}):Preset=>{
-  const s=eraSettings(defaults(),era);s.age=age;
+const preset=(id:string,name:string,description:string,age:number,era:string,changes:Record<string,Record<string,number>>={},intensity=0):Preset=>{
+  const s=eraSettings(defaults(),era);s.age=age;s.intensity=intensity;
   for(const [id,p]of Object.entries(changes))Object.assign(s.modules[id].params,p);
   return {id,name,description,settings:s};
 };
@@ -43,6 +43,8 @@ export const BUILTIN_PRESETS:Preset[]=[
   preset('jazz','Dusty Jazz Find','Warm mids, soft edges, late-night crackle.',64,'1960s',{eq:{presence:2.8,lowpass:8500},surface:{dust:36,crackle:32,scratch:5}}),
   preset('cassette','Basement Cassette Dub','A record, a tape deck, a generation lost.',74,'1980s',{tape:{hiss:50,dub:70,dropouts:40},motion:{flutter:35},surface:{scratch:3}}),
   preset('mint','Barely Played Mint Copy','Subtle warmth. Carefully kept.',18,'1990s',{surface:{dust:7,crackle:4,pop:0,scratch:0},saturation:{drive:12,wear:3}}),
+  preset('gentle-wear','Gentle Wear','A lightly played copy with soft, subtle wear.',30,'1990s',{surface:{dust:14,crackle:10,pop:4,scratch:1.5},saturation:{drive:15,wear:8}},20),
+  preset('heavy-wear','Heavy Wear','A rough bin find with pronounced groove wear.',88,'1970s',{surface:{dust:65,crackle:58,pop:35,scratch:20},saturation:{drive:50,wear:55},motion:{wow:35,flutter:32,drift:25,warp:30}},80),
 ];
 // Imported presets are rebuilt from the known schema; arbitrary properties never enter DSP.
 export function validateSettings(value:unknown):Settings {
