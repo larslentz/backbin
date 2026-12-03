@@ -35,6 +35,7 @@ class RecordProcessor extends AudioWorkletProcessor {
   process(inputs,outputs){
     if(this.disposed)return false;
     const input=inputs[0],out=outputs[0],s=this.s,p=s.modules[this.kind].params,a=s.age/100;
+    const intensity=Math.max(0,Math.min(1,(s.intensity??0)/100)),intensityGain=1+intensity;
     const clustering=this.kind==='surface'?(p.clustering??0)/100*.75:0;
     const clusterDecay=Math.exp(-1/(.4*sampleRate));
     if(!clustering||!p.scratch)this.scratchExcitation=0;
@@ -51,24 +52,24 @@ class RecordProcessor extends AudioWorkletProcessor {
         const width=s.mono?0:(1-a*(1-p.width/100))*(1-p.mono/100);
         const wide=(side-this.low[0]*a)*width;L=mid+wide;R=mid-wide;
       }else if(this.kind==='saturation'){
-        const wear=p.wear/100*a*Math.min(1,track/this.duration),drive=1+p.drive/100*a*5+wear*2;
+        const wear=p.wear/100*a*intensityGain*Math.min(1,track/this.duration),drive=1+p.drive/100*a*5*intensityGain+wear*2;
         const norm=Math.tanh(drive);
-        const strength=Math.min(1,a*p.drive/100*2+wear);
+        const strength=Math.min(1,a*p.drive/100*2*intensityGain+wear);
         const dist=x=>x+strength*(Math.tanh((x+wear*.07*x*x)*drive)/norm-x);
         L=dist(l);R=dist(r);
       }else if(this.kind==='motion'){
         if(this.frame%Math.max(1,Math.floor(sampleRate*.6))===0)this.target=this.random()*2-1;
         this.drift+=(this.target-this.drift)/sampleRate;
         const rev=2*Math.PI*s.rpm/60*t;
-        const wobble=a*(p.wow/100*.004*Math.sin(2*Math.PI*p.wowRate*t)+p.flutter/100*.00025*Math.sin(2*Math.PI*p.flutterRate*t)+p.drift/100*.003*this.drift+p.warp/100*.003*Math.sin(rev));
+        const wobble=a*intensityGain*(p.wow/100*.004*Math.sin(2*Math.PI*p.wowRate*t)+p.flutter/100*.00025*Math.sin(2*Math.PI*p.flutterRate*t)+p.drift/100*.003*this.drift+p.warp/100*.003*Math.sin(rev));
         const delay=(.014+wobble)*sampleRate;
         let pos=(this.write-delay+16384)%16384,idx=Math.floor(pos),f=pos-idx;
-        const level=1-p.warp/100*a*.07*Math.cos(rev);
+        const level=1-p.warp/100*a*intensityGain*.07*Math.cos(rev);
         for(let ch=0;ch<2;ch++){this.rings[ch][this.write]=ch===0?l:r;const y=this.rings[ch][idx]*(1-f)+this.rings[ch][(idx+1)%16384]*f;out[ch][i]=y*level;}
         this.write=(this.write+1)%16384;this.frame++;continue;
       }else if(this.kind==='surface'){
         const level=Math.max(Math.abs(l),Math.abs(r));this.env+=(level-this.env)*(level>this.env?.02:.0004);
-        const duck=1/(1+this.env*p.duck/100*14);
+        const duck=1/(1+this.env*p.duck/100*(1-intensity)*14);
         const raw=this.random()*2-1;this.noiseLow+=.04*(raw-this.noiseLow);
         let noise=(raw*(1-p.color/100)+this.noiseLow*2*p.color/100)*p.dust/100*.035;
         // A subcritical self-exciting process creates clumps, not a higher mean rate.
@@ -97,20 +98,20 @@ class RecordProcessor extends AudioWorkletProcessor {
         const ip=s.modules.intro;const outside=!ip.bypass&&(time<this.start||track>this.duration);
         const sinceStart=time-this.start;
         const needle=!ip.bypass&&this.offset===0&&sinceStart>=0&&sinceStart<.08?raw*Math.exp(-sinceStart*80)*.28:0;
-        noise=(noise+(outside?raw*.025:0)+needle)*a*duck;
+        noise=(noise+(outside?raw*.025:0)+needle)*a*intensityGain*duck;
         L=l+noise;R=r+noise*.94;
       }else if(this.kind==='hum'){
         const phase=2*Math.PI*p.frequency*t;
         this.noiseLow+=.002*((this.random()*2-1)-this.noiseLow);
-        const n=a*(p.hum/100*.018*(Math.sin(phase)+.3*Math.sin(phase*2)+.14*Math.sin(phase*3))+this.noiseLow*p.rumble/100*.35);
+        const n=a*intensityGain*(p.hum/100*.018*(Math.sin(phase)+.3*Math.sin(phase*2)+.14*Math.sin(phase*3))+this.noiseLow*p.rumble/100*.35);
         L=l+n;R=r+n;
       }else if(this.kind==='tape'){
-        if(this.random()<p.dropouts/100*a*.9/sampleRate)this.dip=Math.floor(sampleRate*(.015+this.random()*.1));
+        if(this.random()<Math.min(100,p.dropouts*intensityGain)/100*a*.9/sampleRate)this.dip=Math.floor(sampleRate*(.015+this.random()*.1));
         const dip=this.dip>0?(this.dip--,.35):1;
-        const coef=1-Math.exp(-2*Math.PI*(18000-p.dub/100*a*14000)*(dip<1?.25:1)/sampleRate);
+        const dub=Math.min(100,p.dub*intensityGain)/100*a;
+        const coef=1-Math.exp(-2*Math.PI*(18000-dub*14000)*(dip<1?.25:1)/sampleRate);
         this.low[0]+=coef*(l-this.low[0]);this.low[1]+=coef*(r-this.low[1]);
-        const h=(this.random()*2-1)*p.hiss/100*a*.018;
-        const dub=p.dub/100*a;
+        const h=(this.random()*2-1)*Math.min(100,p.hiss*intensityGain)/100*a*.018;
         L=(l+(this.low[0]-l)*dub)*dip+h;R=(r+(this.low[1]-r)*dub)*dip+h*.8;
       }
       out[0][i]=L;out[1][i]=R;this.frame++;

@@ -1,5 +1,5 @@
 export interface ModuleSettings { bypass: boolean; params: Record<string, number> }
-export interface Settings { age: number; seed: number; lockSeed: boolean; era: string; rpm: number; mono: boolean; modules: Record<string, ModuleSettings> }
+export interface Settings { age: number; intensity: number; seed: number; lockSeed: boolean; era: string; rpm: number; mono: boolean; modules: Record<string, ModuleSettings> }
 export interface Preset { id: string; name: string; description?: string; settings: Settings }
 const c = (key: string, label: string, min: number, max: number, step = 1, unit = '%') => ({key,label,min,max,step,unit});
 export const ERAS = ['1930s–40s shellac 78','1950s','1960s','1970s','1980s','1990s'];
@@ -22,7 +22,7 @@ export function playbackStructureKey(s:Settings):string {
 }
 export function defaults(): Settings {
   const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,25,0,0,50,65,60,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],intro:[0,0,0]};
-  return {age:55,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:false,params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
+  return {age:55,intensity:0,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:false,params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
 }
 export function eraSettings(s:Settings,era:string):Settings {
   const n=structuredClone(s), i=ERAS.indexOf(era); if(i<0)return n;
@@ -50,6 +50,7 @@ export function validateSettings(value:unknown):Settings {
   const v=value as Settings,n=defaults();
   if(typeof v.age!=='number'||!Number.isFinite(v.age))throw Error('Preset must contain a valid Age.');
   n.age=Math.max(0,Math.min(100,v.age)); n.seed=Number(v.seed)>>>0;n.lockSeed=v.lockSeed!==false;
+  n.intensity=typeof v.intensity==='number'&&Number.isFinite(v.intensity)?Math.max(0,Math.min(100,v.intensity)):0;
   if(ERAS.includes(v.era))n.era=v.era;
   if(v.rpm>=33&&v.rpm<34)n.rpm=33.333333;else if([78,45].includes(v.rpm))n.rpm=v.rpm;n.mono=!!v.mono;
   for(const m of MODULES){const src=v.modules?.[m.id];if(!src)continue;n.modules[m.id].bypass=!!src.bypass;for(const c of m.controls){let x=src.params?.[c.key];if(typeof x==='number'&&Number.isFinite(x)){if(m.id==='width'&&c.key==='mono'&&x===1)x=100;n.modules[m.id].params[c.key]=Math.max(c.min,Math.min(c.max,x));}}}

@@ -401,6 +401,18 @@ export default function Workshop() {
               <div className="flex justify-between mono text-[10px] text-[hsl(var(--muted-foreground))] mt-1"><span>shrinkwrapped</span><span>well loved</span><span>water damaged</span></div>
 
               <div className="mt-6 pt-4 border-t border-[hsl(var(--border))]">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <p className="eyebrow">Degradation intensity</p>
+                    <p className="text-xs text-[hsl(var(--muted-foreground))]">More noise and wear, with less ducking.</p>
+                  </div>
+                  <span className="mono text-2xl font-bold text-[hsl(var(--primary))]" data-testid="text-intensity">{Math.round(s.intensity)}%</span>
+                </div>
+                <input type="range" className="knob mt-3" min={0} max={100} step={1} value={s.intensity} style={{ ['--p' as string]: `${s.intensity}%` }} onChange={(e) => b.setIntensity(Number(e.target.value))} aria-label="Degradation intensity" data-testid="slider-intensity" />
+                <div className="flex justify-between mono text-[10px] text-[hsl(var(--muted-foreground))] mt-1"><span>Current sound</span><span>More degradation</span></div>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-[hsl(var(--border))]">
                 <p className="eyebrow mb-2">Seed</p>
                 <div className="flex flex-wrap gap-2 items-center">
                   <input type="number" className="field mono w-32" value={s.seed} onChange={(e) => b.setSeed(Number(e.target.value) || 0)} data-testid="input-seed" />
