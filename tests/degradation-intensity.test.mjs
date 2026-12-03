@@ -11,16 +11,21 @@ vm.runInNewContext(ts.transpileModule(settingsSource,{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText,{exports:settingsExports,structuredClone});
 const {defaults,validateSettings,playbackStructureKey,BUILTIN_PRESETS}=settingsExports;
+const ceilingExports={};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../src/audio/output-ceiling.ts',import.meta.url),'utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,{exports:ceilingExports});
+const {OUTPUT_CEILING}=ceilingExports;
 const sampleRate=44100;
 
-function processor(kind,settings,{duration=10,start=.025}={}){
+function processor(kind,settings,{duration=10,start=.025,noise=null}={}){
   const classes=new Map();
   const scope={sampleRate,currentFrame:0,Float32Array,Math,
     AudioWorkletProcessor:class{port={};},
     registerProcessor(name,value){classes.set(name,value);}};
   vm.runInNewContext(workletSource,scope);
   const Processor=classes.get(`backbin-${kind}`);
-  const instance=new Processor({processorOptions:{settings:structuredClone(settings),start,offset:0,duration}});
+  const instance=new Processor({processorOptions:{settings:structuredClone(settings),start,offset:0,duration,noise}});
   return {
     process(at,channels,frames=channels[0].length){
       scope.currentFrame=Math.round(at*sampleRate);
@@ -162,3 +167,70 @@ test('more intensity raises hum and tape hiss while increasing dropout chance',(
   };
   assert.ok(countDippedSamples(100)>countDippedSamples(0),'dropouts occur more often at high intensity');
 });
+
+test('maximum Age and intensity keep combined wear intelligible behind the output ceiling',()=>{
+  const duration=2,frames=sampleRate*duration,blockSize=1024,ceiling=OUTPUT_CEILING;
+  const music=[new Float32Array(frames),new Float32Array(frames)];
+  for(let i=0;i<frames;i++){
+    const t=i/sampleRate;
+    const chord=.16*Math.sin(2*Math.PI*220*t)+.12*Math.sin(2*Math.PI*330*t)
+      +.10*Math.sin(2*Math.PI*440*t)+.08*Math.sin(2*Math.PI*550*t);
+    music[0][i]=chord;
+    music[1][i]=chord*.98+.015*Math.sin(2*Math.PI*440*t);
+  }
+  const settings=defaults();
+  settings.age=100;
+  settings.intensity=100;
+  settings.modules.intro.bypass=true;
+  Object.assign(settings.modules.saturation.params,{drive:100,wear:100});
+  Object.assign(settings.modules.motion.params,{wow:100,wowRate:5.9,flutter:100,flutterRate:100,drift:100,warp:100});
+  Object.assign(settings.modules.surface.params,{
+    dust:100,crackle:100,pop:100,scratch:30,scratchLevel:100,clustering:100,
+    deepScratch:1,deepScratchLevel:100,color:100,duck:100,sample:100,
+  });
+  Object.assign(settings.modules.hum.params,{hum:100,rumble:100});
+  Object.assign(settings.modules.tape.params,{dropouts:100,hiss:100,dub:100});
+  const sampleNoise=Float32Array.from({length:sampleRate},(_,i)=>Math.sin(2*Math.PI*8200*i/sampleRate)*.1);
+
+  const renderChain=(source,noise)=>{
+    const effects=['saturation','motion','surface','hum','tape']
+      .map(kind=>processor(kind,source,{duration,start:0,noise:kind==='surface'?noise:null}));
+    const output=[new Float64Array(frames),new Float64Array(frames)];
+    let preCeilingPeak=0;
+    for(let offset=0;offset<frames;offset+=blockSize){
+      let block=sourceMusicBlock(music,offset,Math.min(blockSize,frames-offset));
+      for(const effect of effects)block=effect.process(offset/sampleRate,block,block[0].length);
+      for(let ch=0;ch<2;ch++)for(let i=0;i<block[ch].length;i++){
+        const sample=block[ch][i];
+        preCeilingPeak=Math.max(preCeilingPeak,Math.abs(sample));
+        output[ch][offset+i]=Math.max(-ceiling,Math.min(ceiling,sample));
+      }
+    }
+    return {output,preCeilingPeak};
+  };
+
+  const noisySettings=structuredClone(settings);
+  const musicOnlySettings=structuredClone(settings);
+  Object.assign(musicOnlySettings.modules.surface.params,{dust:0,crackle:0,pop:0,scratch:0,deepScratch:0,sample:0});
+  Object.assign(musicOnlySettings.modules.hum.params,{hum:0,rumble:0});
+  Object.assign(musicOnlySettings.modules.tape.params,{dropouts:0,hiss:0,dub:0});
+  const noisy=renderChain(noisySettings,sampleNoise);
+  const musicOnly=renderChain(musicOnlySettings,null);
+  assert.ok(noisy.preCeilingPeak>ceiling,'combined effects exercise the final ceiling rather than staying artificially quiet');
+
+  for(let ch=0;ch<2;ch++){
+    let signalEnergy=0,artifactEnergy=0,peak=0;
+    for(let i=0;i<frames;i++){
+      signalEnergy+=musicOnly.output[ch][i]**2;
+      artifactEnergy+=(noisy.output[ch][i]-musicOnly.output[ch][i])**2;
+      peak=Math.max(peak,Math.abs(noisy.output[ch][i]));
+    }
+    const signalToArtifactDb=10*Math.log10(signalEnergy/artifactEnergy);
+    assert.ok(signalToArtifactDb>10,`music remains at least 10 dB above combined artifacts (${signalToArtifactDb.toFixed(1)} dB)`);
+    assert.ok(peak<=ceiling,`post-ceiling playback samples stay at or below ${ceiling}`);
+  }
+});
+
+function sourceMusicBlock(channels,offset,length){
+  return [channels[0].slice(offset,offset+length),channels[1].slice(offset,offset+length)];
+}

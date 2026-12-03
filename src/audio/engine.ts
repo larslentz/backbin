@@ -11,6 +11,7 @@ import {Hum} from './modules/hum';
 import {Tape} from './modules/tape';
 import {Room} from './modules/room';
 import {Intro} from './modules/intro';
+import {clampOutputSample} from './output-ceiling';
 import type {DSPModule} from './modules/base';
 const initialized=new WeakSet<BaseAudioContext>();
 async function initialize(c:BaseAudioContext){
@@ -32,7 +33,7 @@ export async function createGraph(c:BaseAudioContext,buffer:AudioBuffer,s:Settin
   const dry=c.createGain(),wet=c.createGain(),analyser=c.createAnalyser();analyser.fftSize=2048;
   const limiter=c.createDynamicsCompressor();limiter.threshold.value=-1;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.001;limiter.release.value=.06;
   // Final hard ceiling catches intersample overshoot left by the compressor.
-  const ceiling=c.createWaveShaper(),curve=new Float32Array(65537);for(let i=0;i<curve.length;i++)curve[i]=Math.max(-.998,Math.min(.998,(i/(curve.length-1)*2-1)));
+  const ceiling=c.createWaveShaper(),curve=new Float32Array(65537);for(let i=0;i<curve.length;i++)curve[i]=clampOutputSample(i/(curve.length-1)*2-1);
   ceiling.curve=curve;
   const sourceLevel=c.createGain();
   source.connect(sourceLevel);sourceLevel.connect(dry);sourceLevel.connect(modules[0].input);

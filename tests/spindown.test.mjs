@@ -40,6 +40,7 @@ function setup() {
   }
   const {createGraph} = load('engine', (name) => {
     if (name.endsWith('?url')) return {default: 'worklet.js'};
+    if (name === './output-ceiling') return {clampOutputSample: value => Math.max(-.997,Math.min(.997,value))};
     return new Proxy({}, {get: () => Module});
   });
   const context = {
