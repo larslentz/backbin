@@ -63,11 +63,14 @@ function Empty({ b }: { b: ReturnType<typeof useBackbin> }) {
           Your song, found<br />at the bottom<br /><span className="text-[hsl(var(--primary))]">of the dollar bin.</span>
         </h2>
         <p className="mt-6 max-w-md text-[hsl(var(--muted-foreground))]">
-          Drop in a fresh mix. Backbin wears it in: pressing wobble, groove noise, tired tubes, a tape that sat in a hot car. Everything happens in this tab.
+          Drop in a fresh mix. Backbin gives it a past: worn grooves, wandering pitch, warm distortion, and a little dust from the back bin. Everything happens in this tab.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button className="btn btn-p !px-5 !py-3 !text-sm" onClick={() => input.current?.click()} disabled={busy} data-testid="button-upload">
             <Upload className="w-4 h-4" /> Choose a file
+          </button>
+          <button className="btn !px-5 !py-3 !text-sm" onClick={b.loadSampleSession} disabled={busy} data-testid="button-sample-session">
+            <AudioLines className="w-4 h-4" /> Try a sample session
           </button>
         </div>
         {busy && <Busy b={b} />}

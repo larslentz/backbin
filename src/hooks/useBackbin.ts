@@ -118,7 +118,26 @@ export function useBackbin(){
       recordOperation('ready');
     }catch(e){fail(e);recordOperation(state.current.buffer?'ready':'idle');}finally{setBusy('');operation.current=false;}
   }
-  async function loadDemo(){if(operation.current)return;setError('');stop();waveformAbort.current?.abort();setWaveformRequested(false);setWaveformStatus('idle');const b=makeDemo(createDecodeContext());rms(b);setBuffer(b);setProcessed(null);setFileName('Backroom sessions — demo.wav');setPosition(0);recordOperation('ready');}
+  function loadSampleSession(){
+    if(operation.current)return;
+    setError('');
+    stop();
+    waveformAbort.current?.abort();
+    setWaveformRequested(false);
+    setWaveformStatus('idle');
+    try{
+      const sample=makeDemo(createDecodeContext());
+      rms(sample);
+      setBuffer(sample);
+      setProcessed(null);
+      setFileName('Backroom sessions — sample.wav');
+      setPosition(0);
+      recordOperation('ready');
+    }catch(e){
+      fail(e);
+      recordOperation(state.current.buffer?'ready':'idle');
+    }
+  }
   function generateWaveform(){
     if(!state.current.buffer||operation.current||waveformStatus==='rendering')return;
     stop();setWaveformRequested(true);
@@ -151,5 +170,5 @@ export function useBackbin(){
     }catch(e){fail(e);}finally{operation.current=false;setBusy('');recordOperation('ready');}
   }
   return {settings,fileName,buffer,processed,playing,position,duration:buffer?.duration||0,original,loudnessMatch,loop,peak,clipping,busy,progress,error,customPresets,selectedPreset,noiseName,waveformStatus,generateWaveform,
-     loadFile,loadDemo,togglePlay,seek,setOriginal,setLoudnessMatch,setLoop,setAge:(n:number)=>change(s=>{s.age=n;}),setIntensity:(n:number)=>change(s=>{s.intensity=Math.max(0,Math.min(100,n));}),setEra:(era:string)=>setSettings(s=>eraSettings(s,era)),setRpm:(n:number)=>change(s=>{s.rpm=n<34?33.333333:n;}),setMono:(n:boolean)=>change(s=>{s.mono=n;}),setSeed:(n:number)=>change(s=>{s.seed=n>>>0;}),setLockSeed:(n:boolean)=>change(s=>{s.lockSeed=n;}),reroll:()=>{if(!settings.lockSeed)change(s=>{s.seed=crypto.getRandomValues(new Uint32Array(1))[0];});},setParam,toggleBypass:(id:string)=>change(s=>{s.modules[id].bypass=!s.modules[id].bypass;}),applyPreset,savePreset,renamePreset,deletePreset,importPresets,exportPresets,exportAudio,loadNoise,clearError:()=>setError('')};
+     loadFile,loadSampleSession,togglePlay,seek,setOriginal,setLoudnessMatch,setLoop,setAge:(n:number)=>change(s=>{s.age=n;}),setIntensity:(n:number)=>change(s=>{s.intensity=Math.max(0,Math.min(100,n));}),setEra:(era:string)=>setSettings(s=>eraSettings(s,era)),setRpm:(n:number)=>change(s=>{s.rpm=n<34?33.333333:n;}),setMono:(n:boolean)=>change(s=>{s.mono=n;}),setSeed:(n:number)=>change(s=>{s.seed=n>>>0;}),setLockSeed:(n:boolean)=>change(s=>{s.lockSeed=n;}),reroll:()=>{if(!settings.lockSeed)change(s=>{s.seed=crypto.getRandomValues(new Uint32Array(1))[0];});},setParam,toggleBypass:(id:string)=>change(s=>{s.modules[id].bypass=!s.modules[id].bypass;}),applyPreset,savePreset,renamePreset,deletePreset,importPresets,exportPresets,exportAudio,loadNoise,clearError:()=>setError('')};
 }
