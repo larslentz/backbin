@@ -1,11 +1,12 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {BUILTIN_PRESETS,defaults,eraSettings,validateSettings,playbackStructureKey,type Settings,type Preset} from '../audio/settings';
 import {createGraph,render,rms,type Graph} from '../audio/engine';
-import {makeSampleSession} from '../audio/sample-session';
 import {download,mp3,wav24} from '../audio/export';
 import {renderWaveform,type WaveformOverview} from '../audio/waveform';
 import {createDecodeContext,decodeLocalAudio} from '../audio/decode';
 import {recordOperation,completeOperation,takeRecoveryMessage} from '../audio/recovery';
+
+const sampleAudioUrl = new URL('../assets/sample-session.mp3', import.meta.url).href;
 
 export function useBackbin(){
   const [settings,setSettings]=useState<Settings>(()=>structuredClone(BUILTIN_PRESETS[1].settings));
@@ -119,25 +120,25 @@ export function useBackbin(){
       recordOperation('ready');
     }catch(e){fail(e);recordOperation(state.current.buffer?'ready':'idle');}finally{setBusy('');operation.current=false;}
   }
-  function loadSampleSession(){
+  async function loadSampleSession(){
     if(operation.current)return;
-    setError('');
-    stop();
-    waveformAbort.current?.abort();
-    setWaveformRequested(false);
-    setWaveformStatus('idle');
+    operation.current=true;setError('');setBusy('Loading the sample audio locally');setProgress(0);
     try{
-      const sample=makeSampleSession(createDecodeContext());
+      waveformAbort.current?.abort();await waveformJob.current;
+      stop();setWaveformRequested(false);setWaveformStatus('idle');
+      recordOperation('decoding');
+      const response=await fetch(sampleAudioUrl);
+      if(!response.ok)throw Error('The built-in sample could not be loaded. Check your connection and try again.');
+      let sample:AudioBuffer;
+      try{sample=await createDecodeContext().decodeAudioData(await response.arrayBuffer());}
+      catch{throw Error('This browser could not decode the built-in sample audio.');}
       rms(sample);
-      setBuffer(sample);
-      setProcessed(null);
-      setFileName('Backroom sessions — sample.wav');
-      setPosition(0);
+      stop();setBuffer(sample);setProcessed(null);setFileName('Clean Final Chord.mp3');setPosition(0);setProgress(1);
       recordOperation('ready');
     }catch(e){
       fail(e);
       recordOperation(state.current.buffer?'ready':'idle');
-    }
+    }finally{setBusy('');operation.current=false;}
   }
   function generateWaveform(){
     if(!state.current.buffer||operation.current||waveformStatus==='rendering')return;
