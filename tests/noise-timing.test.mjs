@@ -10,7 +10,7 @@ const exports = {};
 vm.runInNewContext(ts.transpileModule(settingsSource, {
   compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
 }).outputText, {exports, structuredClone});
-const {defaults} = exports;
+const {defaults, MODULES} = exports;
 const rate = 44100;
 
 function processor(kind, settings, {start = .025, offset = 0, duration = 10} = {}) {
@@ -37,7 +37,7 @@ const rms = values => Math.sqrt(values.reduce((sum, value) => sum + value * valu
 function silentSurfaceSettings() {
   const settings = defaults();
   settings.age = 100;
-  Object.assign(settings.modules.surface.params, {dust: 0, crackle: 0, pop: 0, scratch: 0, sample: 0});
+  Object.assign(settings.modules.surface.params, {dust: 0, crackle: 0, pop: 0, scratch: 0, sample: 0, deepScratch: 0, deepScratchLevel: 0});
   return settings;
 }
 
@@ -82,14 +82,37 @@ test('actual lead-in and lead-out still contain noise, but the track does not ga
   assert.equal(rms(bypassed.process(3.5)), 0, 'bypass disables outro noise');
 });
 
-test('needle drop is audible at the scheduled start on a long-lived audio context', () => {
+test('lead-out control supports five seconds', () => {
+  const control = MODULES.find(module => module.id === 'intro').controls.find(item => item.key === 'leadOut');
+  assert.equal(control.max, 5);
+});
+
+test('needle drop is a loud mechanical transient at the start of the lead-in', () => {
   const settings = silentSurfaceSettings();
+  settings.age = 55;
+  settings.modules.intro.params.leadIn = .75;
   const effect = processor('surface', settings, {start: 10.5, duration: 1});
-  assert.ok(rms(effect.process(10.5, 4096)) > 0, 'needle transient follows the scheduled start');
+  const drop = rms(effect.process(9.75, 4096));
+  const groove = rms(effect.process(10.3, 4096));
+  assert.ok(drop > .05, `needle landing should be clearly audible at the default age, got ${drop}`);
+  assert.ok(drop > groove * 1.5, 'the initial contact stands out from the quieter lead-in groove');
+  assert.ok(groove > 0, 'the lead-in groove continues underneath before the song');
+
   const afterDrop = processor('surface', settings, {start: 10.5, duration: 1});
-  assert.equal(rms(afterDrop.process(10.59, 1024)), 0, 'needle transient ends after its short attack');
+  assert.equal(rms(afterDrop.process(10.7, 1024)), 0, 'the contact does not repeat once the lead-in is over');
   const seek = processor('surface', settings, {start: 10.5, offset: .5, duration: 1});
   assert.equal(rms(seek.process(10.5, 1024)), 0, 'seeking into a track does not trigger another needle drop');
+});
+
+test('lead-out groove stays loud through the selected five seconds and stops at its boundary', () => {
+  const settings = silentSurfaceSettings();
+  settings.age = 55;
+  settings.modules.intro.params.leadOut = 5;
+  const effect = processor('surface', settings, {start: 10, duration: 1});
+  const groove = rms(effect.process(15.5, 4096));
+  const after = rms(effect.process(16.1, 4096));
+  assert.ok(groove > .03, `five-second runout groove should be audible at the default age, got ${groove}`);
+  assert.ok(after < .03, `runout texture should stop after the selected tail, got ${after}`);
 });
 
 test('surface samples seek using the context timeline, not time since graph creation', () => {

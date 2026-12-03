@@ -14,7 +14,7 @@ export const MODULES = [
   {id:'hum',name:'Hum and rumble',description:'Mains hum, harmonics and low turntable rumble.',controls:[c('hum','Hum level',0,100),c('frequency','Mains frequency',50,60,10,'Hz'),c('rumble','Rumble',0,100)]},
   {id:'tape',name:'Dropouts and cassette',description:'Momentary tone/level dips and a dubbed cassette texture.',controls:[c('dropouts','Dropouts',0,100),c('hiss','Tape hiss',0,100),c('dub','Cassette dub',0,100)]},
   {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,25),c('size','Decay',0.1,1.2,0.05,'s')]},
-  {id:'intro',name:'Needle drop and lead-out',description:'Hear the lead-in, lead-out groove, and spindown in playback and export.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,3,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
+  {id:'intro',name:'Needle drop and lead-out',description:'Hear the lead-in, lead-out groove, and spindown in playback and export.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,5,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
 ];
 // These settings schedule source automation or rebuild nodes rather than only updating module parameters.
 export function playbackStructureKey(s:Settings):string {

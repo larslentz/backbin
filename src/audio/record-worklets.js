@@ -9,10 +9,12 @@ class RecordProcessor extends AudioWorkletProcessor {
     this.frame=0;this.state=(this.s.seed ^ ({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;
     this.low=[0,0];this.prev=[0,0];this.rings=[new Float32Array(16384),new Float32Array(16384)];this.write=0;
     this.drift=0;this.target=0;this.clicks=[];this.env=0;this.dip=0;this.noiseLow=0;
+    this.edgeState=(this.s.seed^0x51ed270b)>>>0||1;this.edgeLow=0;
     this.turn=this.offset*this.s.rpm/60;this.scratchExcitation=0;
     this.deepScratchWave=this.kind==='surface'?this.makeDeepScratch():null;
+    this.needleDrop=this.kind==='surface'?this.makeNeedleDrop():null;
     this.disposed=false;
-    this.port.onmessage=e=>{if(e.data.dispose){this.disposed=true;return;}if(e.data.settings){const next=e.data.settings;if(next.seed!==this.s.seed){this.state=(next.seed^({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;this.clicks=[];this.scratchExcitation=0;if(this.kind==='surface')this.deepScratchWave=this.makeDeepScratch(next.seed);}this.s=next;}};
+    this.port.onmessage=e=>{if(e.data.dispose){this.disposed=true;return;}if(e.data.settings){const next=e.data.settings;if(next.seed!==this.s.seed){this.state=(next.seed^({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;this.clicks=[];this.scratchExcitation=0;this.edgeState=(next.seed^0x51ed270b)>>>0||1;this.edgeLow=0;if(this.kind==='surface'){this.deepScratchWave=this.makeDeepScratch(next.seed);this.needleDrop=this.makeNeedleDrop(next.seed);}}this.s=next;}};
   }
   makeDeepScratch(seed=this.s.seed){
     // A fixed damaged spot: reuse its waveform on every turn, without consuming
@@ -31,7 +33,23 @@ class RecordProcessor extends AudioWorkletProcessor {
     }
     return wave;
   }
+  makeNeedleDrop(seed=this.s.seed){
+    const wave=new Float32Array(Math.floor(sampleRate*.18));
+    let state=(seed^0x3c6ef372)>>>0||1,low=0;
+    for(let i=0;i<wave.length;i++){
+      state^=state<<13;state^=state>>>17;state^=state<<5;
+      const raw=(state>>>0)/4294967296*2-1;
+      low+=.1*(raw-low);
+      const t=i/sampleRate,attack=Math.min(1,i/(sampleRate*.001));
+      const click=(raw-low)*.72*Math.exp(-t*48);
+      const thump=Math.sin(2*Math.PI*115*t)*.4*Math.exp(-t*30);
+      const ring=Math.sin(2*Math.PI*1850*t)*.16*Math.exp(-t*58);
+      wave[i]=(click+thump+ring)*attack;
+    }
+    return wave;
+  }
   random(){let x=this.state;x^=x<<13;x^=x>>>17;x^=x<<5;this.state=x>>>0;return this.state/4294967296;}
+  edgeRandom(){let x=this.edgeState;x^=x<<13;x^=x>>>17;x^=x<<5;this.edgeState=x>>>0;return this.edgeState/4294967296;}
   process(inputs,outputs){
     if(this.disposed)return false;
     const input=inputs[0],out=outputs[0],s=this.s,p=s.modules[this.kind].params,a=s.age/100;
@@ -94,11 +112,23 @@ class RecordProcessor extends AudioWorkletProcessor {
         }
         for(let n=this.clicks.length-1;n>=0;n--){const c=this.clicks[n],u=c.age/c.len;noise+=c.amp*(c.shape===0?Math.exp(-u*8):c.shape===1?Math.sin(u*Math.PI*6)*Math.exp(-u*6):(1-u)*(c.age%2?1:-1));if(++c.age>=c.len)this.clicks.splice(n,1);}
         if(this.sample?.length)noise+=this.sample[Math.floor(track*sampleRate)%this.sample.length]*p.sample/100*.3;
-        // A quiet bed remains audible during the optional lead-in/out.
-        const ip=s.modules.intro;const outside=!ip.bypass&&(time<this.start||track>this.duration);
-        const sinceStart=time-this.start;
-        const needle=!ip.bypass&&this.offset===0&&sinceStart>=0&&sinceStart<.08?raw*Math.exp(-sinceStart*80)*.28:0;
-        noise=(noise+(outside?raw*.025:0)+needle)*a*intensityGain*duck;
+        // The stylus lands at playback start, before the music when lead-in is set.
+        const ip=s.modules.intro,leadIn=Math.max(0,ip.params.leadIn||0),leadOut=Math.max(0,ip.params.leadOut||0);
+        const outside=!ip.bypass&&(time<this.start||track>this.duration);
+        const dropTime=this.start-(this.offset===0?leadIn:0),dropFrame=Math.floor((time-dropTime)*sampleRate);
+        const needle=!ip.bypass&&this.offset===0&&dropFrame>=0&&dropFrame<this.needleDrop.length?this.needleDrop[dropFrame]:0;
+        const inLeadIn=!ip.bypass&&this.offset===0&&time>=dropTime&&time<this.start;
+        const inLeadOut=!ip.bypass&&track>=this.duration&&track<this.duration+leadOut;
+        let grooveBed=0;
+        if(inLeadIn||inLeadOut){
+          const edgeRaw=this.edgeRandom()*2-1;
+          this.edgeLow+=.018*(edgeRaw-this.edgeLow);
+          const level=inLeadOut ? .15 : .11;
+          const rumble=inLeadOut ? .05 : .035;
+          const revolution=1+.07*Math.sin(2*Math.PI*s.rpm/60*track);
+          grooveBed=((edgeRaw-this.edgeLow)*level+this.edgeLow*rumble)*revolution;
+        }
+        noise=(noise+(outside?raw*.025:0)+grooveBed+needle)*a*intensityGain*duck;
         L=l+noise;R=r+noise*.94;
       }else if(this.kind==='hum'){
         const phase=2*Math.PI*p.frequency*t;

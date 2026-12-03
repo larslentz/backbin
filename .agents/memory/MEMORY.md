@@ -3,3 +3,4 @@
 - [Audio worklet clocks](audio-worklet-clocks.md) — distinguish processor-local elapsed time from the context clock when diagnosing restart-dependent noise.
 - [Scratch rate units](scratch-rate-units.md) — the user explicitly requested reinterpreting old preset values as events/min, not preserving per-second rates.
 - [Deep scratch intent](deep-scratch-intent.md) — persistent record damage should last the whole recording, not fade away after a few revolutions.
+- [Seeded transport-noise streams](transport-noise-randomness.md) — keep needle and lead-out synthesis on a separate seeded stream so scratch timing stays reproducible.
