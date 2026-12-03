@@ -212,17 +212,22 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
         </div>
       </div>
       <div className="grid md:grid-cols-2 gap-3">
-        {MODULES.map((m) => {
+        {MODULES.map((m, index) => {
           const st = s.modules[m.id];
           const bypass = st?.bypass ?? false;
           const isOpen = open[m.id] ?? false;
+          const peerId = MODULES[index % 2 === 0 ? index + 1 : index - 1]?.id;
+          const toggleOpen = () => setOpen(current => {
+            const nextOpen = !(current[m.id] ?? false);
+            return { ...current, [m.id]: nextOpen, ...(peerId ? { [peerId]: nextOpen } : {}) };
+          });
           return (
             <div key={m.id} className={`panel transition-opacity ${bypass ? 'opacity-60' : ''}`} data-testid={`module-${m.id}`}>
               <div className="flex items-center gap-3 p-3">
                 <button className={`w-7 h-7 rounded-full grid place-items-center border transition-colors ${bypass ? 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]' : 'border-transparent bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]'}`} title={bypass ? 'Bypassed, click to enable' : 'Active, click to bypass'} onClick={() => b.toggleBypass(m.id)} data-testid={`button-bypass-${m.id}`}>
                   <Power className="w-3.5 h-3.5" />
                 </button>
-                <button className="flex-1 text-left min-w-0" onClick={() => setOpen({ ...open, [m.id]: !isOpen })} data-testid={`button-expand-${m.id}`}>
+                <button className="flex-1 text-left min-w-0" onClick={toggleOpen} aria-expanded={isOpen} data-testid={`button-expand-${m.id}`}>
                   <div className="text-sm font-semibold">{m.name}</div>
                   <div className="text-[11px] text-[hsl(var(--muted-foreground))] truncate">{m.description}</div>
                 </button>
