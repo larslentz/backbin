@@ -1,0 +1,98 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+function loadAdvanced() {
+  const settingsSource = fs.readFileSync(new URL('../src/audio/settings.ts', import.meta.url), 'utf8');
+  const settingsModule = {};
+  vm.runInNewContext(ts.transpileModule(settingsSource, {
+    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
+  }).outputText, {exports: settingsModule, structuredClone});
+
+  const source = fs.readFileSync(new URL('../src/pages/workshop.tsx', import.meta.url), 'utf8')
+    .replace('function Advanced(', 'export function Advanced(')
+    .replaceAll('import.meta.env.BASE_URL', '"/"');
+  const {outputText} = ts.transpileModule(source, {
+    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX},
+  });
+  const exports = {};
+  const state = new Map();
+  let stateIndex = 0;
+  const react = {
+    useState(initial) {
+      const index = stateIndex++;
+      if (!state.has(index)) state.set(index, typeof initial === 'function' ? initial() : initial);
+      return [state.get(index), update => {
+        const current = state.get(index);
+        state.set(index, typeof update === 'function' ? update(current) : update);
+      }];
+    },
+    useRef: () => ({current: null}),
+  };
+  vm.runInNewContext(outputText, {
+    exports,
+    __LAST_UPDATED__: '2026-12-03T00:00:00.000Z',
+    require(name) {
+      if (name === 'react/jsx-runtime') {
+        const element = (type, props, key) => ({type, props: {...props, key}});
+        return {jsx: element, jsxs: element};
+      }
+      if (name === 'react') return react;
+      if (name === '../audio/settings') return settingsModule;
+      return new Proxy({}, {get: () => () => null});
+    },
+  });
+  return {Advanced: exports.Advanced, settingsModule, resetStateIndex: () => { stateIndex = 0; }};
+}
+
+function find(element, testId) {
+  if (!element || typeof element !== 'object') return null;
+  if (element.props?.['data-testid'] === testId || element.props?.testId === testId) return element;
+  const children = element.props?.children;
+  for (const child of (Array.isArray(children) ? children : [children])) {
+    const match = find(child, testId);
+    if (match) return match;
+  }
+  return null;
+}
+
+function textContent(element) {
+  if (typeof element === 'string') return element;
+  if (Array.isArray(element)) return element.map(textContent).join('');
+  return element?.props?.children ? textContent(element.props.children) : '';
+}
+
+test('Ducking has an off-by-default switch, note, and retained amount slider', () => {
+  const {Advanced, settingsModule, resetStateIndex} = loadAdvanced();
+  const calls = [];
+  const b = {
+    settings: settingsModule.defaults(),
+    noiseName: '',
+    setParam: (...args) => calls.push(args),
+    setEra() {},
+    setRpm() {},
+    setMono() {},
+    toggleBypass() {},
+    loadNoise() {},
+  };
+  const render = () => {
+    resetStateIndex();
+    return Advanced({b});
+  };
+
+  let view = render();
+  assert.equal(settingsModule.MODULES.find(module => module.id === 'surface').controls.some(control => control.key === 'duck'), false);
+  find(view, 'button-expand-ducking').props.onClick();
+  view = render();
+
+  const toggle = find(view, 'button-ducking-toggle');
+  assert.ok(toggle);
+  assert.equal(toggle.props['aria-pressed'], false);
+  assert.match(textContent(toggle), /Ducking: Off/);
+  assert.ok(find(view, 'slider-ducking-duck'), 'the existing ducking amount slider remains');
+  assert.match(textContent(find(view, 'module-ducking')), /Real records don’t automatically lower surface noise/);
+  toggle.props.onClick();
+  assert.deepEqual(calls, [['ducking', 'enabled', 1]]);
+});

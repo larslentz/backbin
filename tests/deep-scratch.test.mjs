@@ -18,7 +18,7 @@ function setup({rpm = 60 / 1.8, deep = true, level = 50, duration = 30, offset =
   settings.rpm = rpm;
   settings.modules.intro.bypass = true;
   Object.assign(settings.modules.surface.params, {
-    dust: 0, duck: 0, sample: 0, scratch: 0,
+    dust: 0, sample: 0, scratch: 0,
     crackle: 0, scratchLevel: 0,
     deepScratch: +deep, deepScratchLevel: level,
   });

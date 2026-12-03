@@ -17,7 +17,7 @@ function renderClick(level, {scratch = true, age = 100} = {}) {
   settings.age = age;
   settings.modules.intro.bypass = true;
   const params = settings.modules.surface.params;
-  Object.assign(params, {dust: 0, duck: 0, sample: 0, scratch: scratch ? 30 : 0, crackle: scratch ? 0 : 100});
+  Object.assign(params, {dust: 0, sample: 0, scratch: scratch ? 30 : 0, crackle: scratch ? 0 : 100});
   if (level === undefined) delete params.scratchLevel;
   else params.scratchLevel = level;
   let Processor;

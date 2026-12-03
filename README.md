@@ -38,11 +38,12 @@ All percentage-like effect amounts are scaled by Age. Filter frequencies interpo
 | EQ | HP 40–250 Hz; LP 4–16 kHz; shelf tilt −3…+3 dB; 1.8 kHz presence 0–6 dB |
 | Compression | One-knob pressing glue |
 | Ghost | Faint upcoming original audio; 0–20% level, 0.05–1.8 s look-ahead |
-| Surface | Dust, Poisson click density, three click shapes, pop amplitude, scratch frequency 0–30 events/min, independent scratch level 0–100%, noise color, envelope-based noise ducking, optional looping uploaded noise |
+| Surface | Dust, Poisson click density, three click shapes, pop amplitude, scratch frequency 0–30 events/min, independent scratch level 0–100%, noise color, optional looping uploaded noise |
 | Hum | 50/60 Hz fundamental plus harmonics; low-frequency rumble |
 | Tape | Random short level/tone dips, hiss, cassette bandwidth loss |
-| Room | Seeded stereo small-room impulse, 0–25% mix, 0.1–1.2 s decay |
-| Intro/outro | 0–3 s needle lead-in, 0–3 s lead-out noise, optional final two-second spindown |
+| Room | Seeded stereo small-room impulse, 0–25% mix, 0.1–1.2 s decay; off by default |
+| Ducking | Optional envelope-based surface-noise reduction beneath music; off by default |
+| Intro/outro | 0–3 s needle lead-in, 0–5 s lead-out noise, optional final two-second spindown |
 
 Bypass uses a short gain crossfade. Motion is a linearly interpolated fractional delay with a 14 ms baseline. Room size, ghost look-ahead, and intro/lead-out timing changes rebuild playback at the current position. Lead-in, lead-out, and spindown are audible in playback and included in export. The Backbin waveform is a visual summary of track-time audio only; press Play to audition turntable effects. The last source material during a spindown intentionally slows and fades into the lead-out rather than extending track length.
 
@@ -61,13 +62,15 @@ Run the loading/recovery and bounded-memory waveform regression checks from the 
 ### Presets
 Six factory presets are JSON-compatible objects. Save/rename/delete presets locally or import/export a JSON bundle with `{ app: "Backbin", version: 1, presets: [...] }`. Each preset contains `{ id, name, settings }`. Imports rebuild settings from bounded known controls and generate fresh local IDs.
 
+All factory presets start with Ducking off and Small room bypassed. Older custom or imported presets without the separate Ducking module default to Ducking off and Small room bypassed; their former Surface Noise ducking value is ignored.
+
 Scratch frequency is stored and interpreted as events per minute, including existing custom presets; old numeric values are not converted from seconds. The slider supports 0–30 events/min in 0.1 steps so existing fractional values remain usable. Suggested ranges: 0 off, 1–2 rare, 3–6 occasional, 8–15 frequent, 20–30 heavy. Factory scratch rates are Shellac 24/min, Thrift-Store LP 12/min, Warped Library Record 8/min, Dusty Jazz 5/min, Cassette Dub 3/min, and Mint 0/min. Event spacing is randomized; Age changes scratch level, not its average rate.
 
-Scratch level adjusts scratch amplitude independently of frequency, crackle, and pop level. Its default of 25% preserves the previous scratch amplitude; 0% mutes scratches and 100% gives four times that amplitude (about +12 dB before ducking, Age, and output protection). Older presets without this control receive the 25% default. Raising the level does not reroll or move scratch events.
+Scratch level adjusts scratch amplitude independently of frequency, crackle, and pop level. Its default of 25% preserves the previous scratch amplitude; 0% mutes scratches and 100% gives four times that amplitude (about +12 dB before optional ducking, Age, and output protection). Older presets without this control receive the 25% default. Raising the level does not reroll or move scratch events.
 
 Clustering (0–100%) groups random scratch arrivals into short clumps separated by longer quiet gaps. At 0%, arrivals remain independently random, exactly as before. Higher values use a seeded, self-exciting arrival process with a 0.4-second decay and a branching ratio up to 0.75; the background rate is reduced to retain Scratch frequency as the long-run average, not to add extra scratches overall. Short clips can vary substantially. This does not affect Deep Scratch, crackle/pop density, or volume. Old presets default to 0%. Playback and export use the same process.
 
-Deep Scratch adds a persistent 75 ms damaged-groove scrape once per revolution, from the source's beginning to its end, with no repeat limit or fading between turns. Timing follows the selected RPM (60/RPM seconds), including live RPM changes: about 1.80 s at 33⅓, 1.33 s at 45, and 0.77 s at 78. Its separate Deep Scratch level slider (0–100%, default 50%) controls volume independently of Scratch level, Scratch frequency, and Clustering; it works even with random scratches at zero. Age and Noise ducking still apply. Deep Scratch defaults off; saved presets with it enabled keep it enabled and gain the default level if missing. The former fading-repeat option is removed and ignored on import. Playback and export share this processing, and seeking preserves the mark's groove position.
+Deep Scratch adds a persistent 75 ms damaged-groove scrape once per revolution, from the source's beginning to its end, with no repeat limit or fading between turns. Timing follows the selected RPM (60/RPM seconds), including live RPM changes: about 1.80 s at 33⅓, 1.33 s at 45, and 0.77 s at 78. Its separate Deep Scratch level slider (0–100%, default 50%) controls volume independently of Scratch level, Scratch frequency, and Clustering; it works even with random scratches at zero. Age and optional Ducking still apply. Deep Scratch defaults off; saved presets with it enabled keep it enabled and gain the default level if missing. The former fading-repeat option is removed and ignored on import. Playback and export share this processing, and seeking preserves the mark's groove position.
 
 ## Add a module
 1. Add a descriptor and defaults in `settings.ts`. Advanced controls are generated from its metadata.

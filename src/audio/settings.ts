@@ -10,10 +10,11 @@ export const MODULES = [
   {id:'eq',name:'Band-limit and EQ',description:'Era-shaped bandwidth with an imperfect playback curve.',controls:[c('highpass','High-pass',40,250,1,'Hz'),c('lowpass','Low-pass',4000,16000,100,'Hz'),c('tilt','RIAA mismatch',-3,3,0.1,'dB'),c('presence','Mid presence',0,6,0.1,'dB')]},
   {id:'compression',name:'Pressing glue',description:'One-knob dynamics for a more cohesive pressing.',controls:[c('glue','Glue',0,100)]},
   {id:'ghost',name:'Ghost / pre-echo',description:'A faint impression of material from the next groove.',controls:[c('mix','Pre-echo',0,20,0.1),c('time','Look-ahead',0.05,1.8,0.05,'s')]},
-  {id:'surface',name:'Surface noise',description:'Seeded dust, clicks, pops and RPM-synced scratches. Duck under music.',controls:[c('dust','Dust',0,100),c('crackle','Crackle density',0,100),c('pop','Pop level',0,100),c('scratch','Scratch frequency',0,30,0.1,'events/min'),c('scratchLevel','Scratch level',0,100),c('clustering','Clustering',0,100),c('deepScratch','Long Deep Scratch',0,1,1,''),c('deepScratchLevel','Long Deep Scratch level',0,100),c('color','Noise color',0,100),c('duck','Noise ducking',0,100),c('sample','Uploaded noise mix',0,100)]},
+  {id:'surface',name:'Surface noise',description:'Seeded dust, clicks, pops and RPM-synced scratches.',controls:[c('dust','Dust',0,100),c('crackle','Crackle density',0,100),c('pop','Pop level',0,100),c('scratch','Scratch frequency',0,30,0.1,'events/min'),c('scratchLevel','Scratch level',0,100),c('clustering','Clustering',0,100),c('deepScratch','Long Deep Scratch',0,1,1,''),c('deepScratchLevel','Long Deep Scratch level',0,100),c('color','Noise color',0,100),c('sample','Uploaded noise mix',0,100)]},
   {id:'hum',name:'Hum and rumble',description:'Mains hum, harmonics and low turntable rumble.',controls:[c('hum','Hum level',0,100),c('frequency','Mains frequency',50,60,10,'Hz'),c('rumble','Rumble',0,100)]},
   {id:'tape',name:'Dropouts and cassette',description:'Momentary tone/level dips and a dubbed cassette texture.',controls:[c('dropouts','Dropouts',0,100),c('hiss','Tape hiss',0,100),c('dub','Cassette dub',0,100)]},
   {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,25),c('size','Decay',0.1,1.2,0.05,'s')]},
+  {id:'ducking',name:'Ducking',description:'Optionally lower surface noise beneath the music.',controls:[c('enabled','On/off',0,1,1,''),c('duck','Noise ducking',0,100)]},
   {id:'intro',name:'Needle drop and lead-out',description:'Hear the lead-in, lead-out groove, and spindown in playback and export.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,5,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
 ];
 // These settings schedule source automation or rebuild nodes rather than only updating module parameters.
@@ -21,8 +22,8 @@ export function playbackStructureKey(s:Settings):string {
   return JSON.stringify([s.seed,s.modules.room.params.size,s.modules.ghost.params.time,s.modules.intro.bypass,s.modules.intro.params.leadIn,s.modules.intro.params.leadOut,s.modules.intro.params.spindown]);
 }
 export function defaults(): Settings {
-  const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,25,0,0,50,65,60,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],intro:[0,0,0]};
-  return {age:55,intensity:0,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:false,params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
+  const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,25,0,0,50,65,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],ducking:[0,60],intro:[0,0,0]};
+  return {age:55,intensity:0,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:m.id==='room',params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
 }
 export function eraSettings(s:Settings,era:string):Settings {
   const n=structuredClone(s), i=ERAS.indexOf(era); if(i<0)return n;
@@ -32,7 +33,7 @@ export function eraSettings(s:Settings,era:string):Settings {
   n.modules.surface.params.dust=[70,48,34,23,14,7][i]; return n;
 }
 const preset=(id:string,name:string,description:string,age:number,era:string,changes:Record<string,Record<string,number>>={},intensity=0):Preset=>{
-  const s=eraSettings(defaults(),era);s.age=age;s.intensity=intensity;
+  const s=eraSettings(defaults(),era);s.age=age;s.intensity=intensity;s.modules.room.bypass=true;s.modules.ducking.params.enabled=0;
   for(const [id,p]of Object.entries(changes))Object.assign(s.modules[id].params,p);
   return {id,name,description,settings:s};
 };
@@ -56,5 +57,6 @@ export function validateSettings(value:unknown):Settings {
   if(ERAS.includes(v.era))n.era=v.era;
   if(v.rpm>=33&&v.rpm<34)n.rpm=33.333333;else if([78,45].includes(v.rpm))n.rpm=v.rpm;n.mono=!!v.mono;
   for(const m of MODULES){const src=v.modules?.[m.id];if(!src)continue;n.modules[m.id].bypass=!!src.bypass;for(const c of m.controls){let x=src.params?.[c.key];if(typeof x==='number'&&Number.isFinite(x)){if(m.id==='width'&&c.key==='mono'&&x===1)x=100;n.modules[m.id].params[c.key]=Math.max(c.min,Math.min(c.max,x));}}}
+  if(!v.modules?.ducking){n.modules.ducking.params.enabled=0;n.modules.room.bypass=true;}
   return n;
 }
