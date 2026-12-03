@@ -498,7 +498,7 @@ export default function Workshop() {
                 <div className="flex items-end justify-between gap-3">
                   <div>
                     <p className="eyebrow">Degradation intensity</p>
-                    <p className="text-xs text-[hsl(var(--muted-foreground))]">More noise and wear, with less ducking.</p>
+                    <p className="text-xs text-[hsl(var(--muted-foreground))]">More noise and wear.</p>
                   </div>
                   <span className="mono text-2xl font-bold text-[hsl(var(--primary))]" data-testid="text-intensity">{Math.round(s.intensity)}%</span>
                 </div>
