@@ -23,7 +23,7 @@ export function playbackStructureKey(s:Settings):string {
 }
 export function defaults(): Settings {
   const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,25,0,0,50,65,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],ducking:[60],intro:[0,0,0]};
-  return {age:55,intensity:0,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:m.id==='room'||m.id==='ducking',params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
+  return {age:55,intensity:0,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:m.id==='intro'||m.id==='room'||m.id==='ducking',params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
 }
 export function eraSettings(s:Settings,era:string):Settings {
   const n=structuredClone(s), i=ERAS.indexOf(era); if(i<0)return n;

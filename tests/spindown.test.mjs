@@ -15,7 +15,7 @@ function load(name, require = () => { throw Error('Unexpected import'); }) {
   return exports;
 }
 
-const {defaults, playbackStructureKey, validateSettings} = load('settings');
+const {defaults, playbackStructureKey, validateSettings, BUILTIN_PRESETS} = load('settings');
 
 function param() {
   return {
@@ -58,6 +58,7 @@ test('spindown schedules pitch slowdown and fade in playback and export', async 
   for (const offline of [false, true]) {
     const {createGraph, context, source, gains} = setup();
     const settings = defaults();
+    settings.modules.intro.bypass = false;
     settings.modules.intro.params.spindown = 1;
     settings.modules.intro.params.leadIn = 1.5;
     settings.modules.intro.params.leadOut = .75;
@@ -90,6 +91,7 @@ test('seeking into the last two seconds or using a short clip still schedules sp
   for (const [duration, offset] of [[12, 11], [1, 0], [2, 0]]) {
     const {createGraph, context, source, gains} = setup();
     const settings = defaults();
+    settings.modules.intro.bypass = false;
     settings.modules.intro.params.spindown = 1;
     await createGraph(context, {duration}, settings, offset);
     const start = 10.025, end = start + (duration - offset);
@@ -99,8 +101,17 @@ test('seeking into the last two seconds or using a short clip still schedules sp
   }
 });
 
+test('Needle drop and lead-out are off in defaults and factory presets', () => {
+  assert.equal(defaults().modules.intro.bypass, true);
+  for (const preset of BUILTIN_PRESETS) {
+    assert.equal(preset.settings.modules.intro.bypass, true, `${preset.name} starts with the module off`);
+  }
+});
+
 test('spindown and bypass changes invalidate playback scheduling without changing saved preset values', () => {
-  const settings = defaults(), original = playbackStructureKey(settings);
+  const settings = defaults();
+  settings.modules.intro.bypass = false;
+  const original = playbackStructureKey(settings);
   settings.modules.intro.params.spindown = 1;
   const enabled = playbackStructureKey(settings);
   assert.notEqual(enabled, original);
@@ -139,6 +150,7 @@ test('spindown button toggles saved values both ways and is disabled when bypass
     return new Proxy({}, {get: () => () => null});
   }});
   const settings = defaults();
+  settings.modules.intro.bypass = false;
   const b = {settings, setParam(id, key, value) { settings.modules[id].params[key] = value; }};
   function findButton(element) {
     if (!element || typeof element !== 'object') return null;

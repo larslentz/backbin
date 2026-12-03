@@ -72,6 +72,7 @@ test('zero noise settings stay silent after restart instead of gaining a lead-in
 
 test('actual lead-in and lead-out still contain noise, but the track does not gain it', () => {
   const settings = silentSurfaceSettings();
+  settings.modules.intro.bypass = false;
   const effect = processor('surface', settings, {start: 2, duration: 1});
   assert.ok(rms(effect.process(.5)) > 0, 'lead-in noise');
   assert.equal(rms(effect.process(2.5)), 0, 'no extra noise during the track');
@@ -90,6 +91,7 @@ test('lead-out control supports five seconds', () => {
 test('needle drop is a loud mechanical transient at the start of the lead-in', () => {
   const settings = silentSurfaceSettings();
   settings.age = 55;
+  settings.modules.intro.bypass = false;
   settings.modules.intro.params.leadIn = .75;
   const effect = processor('surface', settings, {start: 10.5, duration: 1});
   const drop = rms(effect.process(9.75, 4096));
@@ -107,6 +109,7 @@ test('needle drop is a loud mechanical transient at the start of the lead-in', (
 test('lead-out groove stays loud through the selected five seconds and stops at its boundary', () => {
   const settings = silentSurfaceSettings();
   settings.age = 55;
+  settings.modules.intro.bypass = false;
   settings.modules.intro.params.leadOut = 5;
   const effect = processor('surface', settings, {start: 10, duration: 1});
   const groove = rms(effect.process(15.5, 4096));
