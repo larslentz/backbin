@@ -35,7 +35,7 @@ export const MODULES = [
   {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,40),c('size','Decay',0.1,5,0.05,'s')]},
   {id:'intro',name:'Needle drop and lead-out',description:'Hear the lead-in, lead-out groove, and spindown in playback and export.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,5,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
   {id:'ducking',name:'Ducking',description:'Real records don’t lower surface noise under music; leave Ducking off for natural playback.',controls:[c('duck','Noise ducking',0,100)]},
-  {id:'recordSpeed',name:'Record Speed',description:'Change playback pitch and duration relative to Normal Speed.',controls:[c('rpm','Playback speed',16.666667,78,0.01,'RPM')]},
+  {id:'recordSpeed',name:'Record playback speed',description:'Change playback pitch and duration relative to Normal Speed.',controls:[c('rpm','Playback speed',16.666667,78,0.01,'RPM')]},
 ];
 // These settings schedule source automation or rebuild nodes rather than only updating module parameters.
 export function playbackStructureKey(s:Settings):string {
