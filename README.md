@@ -31,7 +31,7 @@ All percentage-like effect amounts are scaled by Age. Filter frequencies interpo
 
 | Module | Parameters |
 |---|---|
-| Era / format | 1930s–40s shellac, 1950s–1990s; 78/45/33⅓ RPM; mono/stereo. Era changes EQ, width, noise defaults. |
+| Era / format | 1930s–40s shellac, 1950s–1990s; Normal Speed at 16⅔, 33⅓, 45 or 78 RPM; mono/stereo. Era changes EQ, width, noise defaults. |
 | Width | 0–100% width; 40–400 Hz bass-to-mono; mono sum |
 | Saturation | Drive, track-progress-dependent inner-groove wear |
 | Motion | Wow depth and 0.1–5.9 Hz rate; flutter depth and 6–100 Hz rate; random slow drift; once-per-RPM pitch and level warp |
@@ -44,8 +44,9 @@ All percentage-like effect amounts are scaled by Age. Filter frequencies interpo
 | Room | Seeded stereo small-room impulse, 0–40% mix, 0.1–5 s decay; off by default |
 | Ducking | Optional envelope-based surface-noise reduction beneath music; controlled by the section power button and off by default |
 | Intro/outro | 0–3 s needle lead-in, 0–5 s lead-out noise, optional final two-second spindown |
+| Record Speed | Optional 16⅔, 33⅓, 45 or 78 RPM playback relative to Normal Speed; changes pitch and duration and applies to playback and export; off by default |
 
-Bypass uses a short gain crossfade. Motion is a linearly interpolated fractional delay with a 14 ms baseline. Room size, ghost look-ahead, and intro/lead-out timing changes rebuild playback at the current position. Lead-in, lead-out, and spindown are audible in playback and included in export. The Backbin waveform is a visual summary of track-time audio only; press Play to audition turntable effects. The last source material during a spindown intentionally slows and fades into the lead-out rather than extending track length.
+Bypass uses a short gain crossfade. Motion is a linearly interpolated fractional delay with a 14 ms baseline. Room size, ghost look-ahead, intro/lead-out timing, and Record Speed changes rebuild playback at the current position. Record Speed multiplies the source rate by selected Record Speed divided by Normal Speed, and RPM-synced effects follow the selected playback RPM. Lead-in, lead-out, and spindown are audible in playback and included in export. The Backbin waveform is a visual summary of track-time audio only; press Play to audition turntable effects. The last source material during a spindown intentionally slows and fades into the lead-out rather than extending track length.
 
 ### Randomness
 Xorshift32 streams are independently salted per worklet. Room impulse randomness is also seeded. A locked seed survives preset changes. Unlock to re-roll or get a fresh seed for each export. Given the same buffer, settings, noise sample, sample rate and browser implementation, repeated exports reproduce the same events. Web Audio filter/compressor/convolver results are not guaranteed bit-identical across browser engines. Seeking starts a new local random sequence and motion phase, so a preview started mid-track is not sample-identical to that point in a full offline export.

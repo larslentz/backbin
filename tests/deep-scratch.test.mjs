@@ -12,10 +12,14 @@ vm.runInNewContext(ts.transpileModule(
 ).outputText, {exports, structuredClone});
 const source = fs.readFileSync(new URL('../src/audio/record-worklets.js', import.meta.url), 'utf8');
 
-function setup({rpm = 60 / 1.8, deep = true, level = 50, duration = 30, offset = 0, start = 0, clock = 0} = {}) {
+function setup({rpm = 60 / 1.8, recordRpm = null, deep = true, level = 50, duration = 30, offset = 0, start = 0, clock = 0} = {}) {
   const settings = exports.defaults();
   settings.age = 100;
   settings.rpm = rpm;
+  if (recordRpm !== null) {
+    settings.modules.recordSpeed.bypass = false;
+    settings.modules.recordSpeed.params.rpm = recordRpm;
+  }
   settings.modules.intro.bypass = true;
   Object.assign(settings.modules.surface.params, {
     dust: 0, sample: 0, scratch: 0,
@@ -28,7 +32,7 @@ function setup({rpm = 60 / 1.8, deep = true, level = 50, duration = 30, offset =
     registerProcessor(name, value) {if (name === 'backbin-surface') Processor = value;},
   };
   vm.runInNewContext(source, scope);
-  const processor = new Processor({processorOptions: {settings, duration, offset, start}});
+  const processor = new Processor({processorOptions: {settings, duration, offset, start, speed: exports.playbackRate(settings)}});
   // Silence the other noise sources and suppress random arrivals.
   processor.random = () => .5;
   const render = count => {
@@ -91,6 +95,13 @@ test('deep scratch continues at every RPM through the recording with no fading o
     }
     assert.ok(samples.slice(20000).every(x => x === 0), 'stop at the source end');
   }
+});
+
+test('Long Deep Scratch follows the selected Record Speed while Normal Speed remains its source reference', () => {
+  const starts = onsets(setup({rpm:33.333333,recordRpm:45,duration:8}).render(4000));
+  assert.equal(starts.length,3);
+  assert.ok(Math.abs(starts[1]-1333)<=2);
+  assert.ok(Math.abs(starts[2]-2667)<=2);
 });
 
 test('dedicated deep scratch level scales independently, mutes at zero, and updates live', () => {

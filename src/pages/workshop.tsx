@@ -4,7 +4,7 @@ import {
   FileUp, FileDown, X, Check, Keyboard, ShieldCheck, ChevronDown, Power, AudioLines,
 } from 'lucide-react';
 import { useBackbin } from '../hooks/useBackbin';
-import { BUILTIN_PRESETS, MODULES, ERAS } from '../audio/settings';
+import { BUILTIN_PRESETS, MODULES, ERAS, RPM_OPTIONS, playbackRpm } from '../audio/settings';
 import { Record, Waveform, Knob, Toggle, fmt } from '@/components/backbin-ui';
 
 const ACCEPT = '.wav,.mp3,.flac,.aiff,.aif,.m4a,.ogg,audio/*';
@@ -282,10 +282,10 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
           </select>
         </div>
         <div>
-          <p className="text-xs mb-1 text-[hsl(var(--foreground)/.8)]">Speed</p>
+          <p className="text-xs mb-1 text-[hsl(var(--foreground)/.8)]" data-testid="label-normal-speed">Normal Speed</p>
           <div className="flex gap-1">
-            {[33, 45, 78].map((r) => (
-              <Toggle key={r} on={Math.round(s.rpm) === r} onClick={() => b.setRpm(r === 33 ? 33.33 : r)} testId={`button-rpm-${r}`}><span className="mono">{r===33?'33⅓':r}</span></Toggle>
+            {RPM_OPTIONS.map((option) => (
+              <Toggle key={option.value} on={Math.abs(s.rpm-option.value)<0.5} onClick={() => b.setRpm(option.value)} testId={`button-rpm-${option.value<17?16:Math.round(option.value)}`}><span className="mono">{option.label}</span></Toggle>
             ))}
           </div>
         </div>
@@ -327,7 +327,17 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
               </div>
               {isOpen && (
                 <div className="px-3 pb-3 grid sm:grid-cols-2 gap-x-4 gap-y-2 rise" style={{ animationDuration: '.3s' }}>
-                  {m.controls.map((c) => m.id === 'intro' && c.key === 'spindown' ? (
+                  {m.controls.map((c) => m.id === 'recordSpeed' && c.key === 'rpm' ? (
+                    <div key={c.key} className="sm:col-span-2">
+                      <p className="text-xs mb-1 text-[hsl(var(--foreground)/.8)]">Playback speed</p>
+                      <div className="flex flex-wrap gap-1" role="group" aria-label="Record playback speed">
+                        {RPM_OPTIONS.map(option => (
+                          <Toggle key={option.value} on={Math.abs(st.params.rpm-option.value)<0.5} onClick={() => b.setParam(m.id,c.key,option.value)} disabled={bypass} testId={`button-record-speed-${Math.round(option.value)}`}><span className="mono">{option.label}</span></Toggle>
+                        ))}
+                      </div>
+                      <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">Playback and export change speed and pitch relative to Normal Speed.</p>
+                    </div>
+                  ) : m.id === 'intro' && c.key === 'spindown' ? (
                     <div key={c.key} className="sm:col-span-2">
                       <button
                         type="button"
@@ -350,7 +360,7 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                         data-testid={`button-${c.key}`}
                       >{c.label}: {st.params[c.key] ? 'On' : 'Off'}</button>
                       <p className="text-[11px] mt-1 text-[hsl(var(--muted-foreground))]">
-                        {`A persistent scratch every ${(60 / s.rpm).toFixed(2)} s at the selected RPM, for the full recording. No fading between turns. Independent of Scratch frequency and Clustering.`}
+                         {`A persistent scratch every ${(60 / playbackRpm(s)).toFixed(2)} s at the selected RPM, for the full recording. No fading between turns. Independent of Scratch frequency and Clustering.`}
                       </p>
                     </div>
                   ) : (

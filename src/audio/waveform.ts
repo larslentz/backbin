@@ -1,4 +1,5 @@
 import {createGraph} from './engine';
+import {playbackRate} from './settings';
 import type {Settings} from './settings';
 
 /** A drawing/level summary, not another full-length PCM recording. */
@@ -27,6 +28,7 @@ export async function renderWaveform(
   const rate = buffer.sampleRate;
   const chunkFrames = Math.ceil(WAVEFORM_CHUNK_SECONDS * rate);
   const snapshot = structuredClone(settings);
+  const speed = playbackRate(snapshot);
   // Lead-in/out are transport time outside the track-time waveform.
   snapshot.modules.intro.bypass = true;
   const warmupFrames = Math.ceil(Math.max(.1, settings.modules.room.params.size) * rate);
@@ -36,7 +38,7 @@ export async function renderWaveform(
     const end = Math.min(buffer.length, first + chunkFrames);
     const from = Math.max(0, first - warmupFrames);
     const to = Math.min(buffer.length, end + lookaheadFrames);
-    const context = new OfflineAudioContext(2, end - from, rate);
+    const context = new OfflineAudioContext(2, Math.ceil((end-from)/speed), rate);
     const window = context.createBuffer(Math.min(2, buffer.numberOfChannels), to - from, rate);
     // copyFromChannel avoids reacquiring a playing source's entire channel data.
     for (let ch = 0; ch < window.numberOfChannels; ch++) {
@@ -52,9 +54,12 @@ export async function renderWaveform(
       signal.throwIfAborted();
       for (let ch = 0; ch < rendered.numberOfChannels; ch++) {
         const data = rendered.getChannelData(ch);
-        for (let i = first - from; i < data.length; i++) {
+        for (let i = 0; i < data.length; i++) {
+          const sourceFrame = from + i * speed;
+          if (sourceFrame < first) continue;
+          if (sourceFrame >= end) break;
           const x = data[i];
-          const bucket = Math.min(PEAK_COUNT - 1, Math.floor((from + i) / buffer.length * PEAK_COUNT));
+          const bucket = Math.min(PEAK_COUNT - 1, Math.floor(sourceFrame / buffer.length * PEAK_COUNT));
           peaks[bucket] = Math.max(peaks[bucket], Math.abs(x));
           sum += x * x;
           count++;

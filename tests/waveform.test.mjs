@@ -9,7 +9,7 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
 }).outputText;
 
-function setup() {
+function setup(speed=1) {
   const contexts = [], windows = [];
   let disposed = 0;
   let afterDispose = () => {};
@@ -39,6 +39,7 @@ function setup() {
     exports, Float32Array, structuredClone, Math, setTimeout,
     OfflineAudioContext: OfflineContext,
     require: name => {
+      if (name === './settings') return {playbackRate: () => speed};
       assert.equal(name, './engine');
       return {createGraph: async (_c, _b, snapshot, _offset, _noise, offline) => {
         assert.equal(offline, true);
@@ -82,6 +83,14 @@ test('five-minute waveform uses bounded windows and retains only peak/RMS data',
   assert.ok(result.peaks.every(x => x === .25));
   assert.equal(result.rms, .25);
   assert.equal(s.settings.modules.intro.bypass, false, 'preview must not mutate user settings');
+});
+
+test('accelerated playback waveform windows map samples back to track-time buckets', async () => {
+  const s = setup(2);
+  const result = await s.renderWaveform(s.input, s.settings, null, new AbortController().signal);
+  assert.equal(s.contexts[0].length, 3 * 44100);
+  assert.ok(result.peaks.every(x => x === .25));
+  assert.equal(result.rms, .25);
 });
 
 test('cancelled or replaced waveform stops after its current window', async () => {

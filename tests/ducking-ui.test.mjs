@@ -101,3 +101,39 @@ test('Ducking uses the same off-by-default power button as Small room', () => {
   assert.ok(find(view, 'slider-ducking-duck'), 'the existing ducking amount slider remains');
   assert.match(textContent(find(view, 'module-ducking')), /Noise ducking lowers added noise during louder passages to keep the mix clear\. It is a creative option, rather than a feature of ordinary record playback\./);
 });
+
+test('Normal Speed includes 16⅔ and Record Speed matches the Needle drop module style', () => {
+  const {Advanced, settingsModule, resetStateIndex} = loadAdvanced();
+  const parameterCalls = [];
+  const b = {
+    settings: settingsModule.defaults(),
+    noiseName: '',
+    setParam(id,key,value) { this.settings.modules[id].params[key] = value; parameterCalls.push([id,key,value]); },
+    setEra() {},
+    setRpm(value) { this.settings.rpm = value; },
+    setMono() {},
+    toggleBypass(id) { this.settings.modules[id].bypass = !this.settings.modules[id].bypass; },
+    loadNoise() {},
+  };
+  const render = () => { resetStateIndex(); return Advanced({b}); };
+
+  let view = render();
+  assert.equal(textContent(find(view, 'label-normal-speed')), 'Normal Speed');
+  assert.ok(find(view, 'button-rpm-16'), 'the 16⅔ option precedes 33⅓ in the selector');
+  assert.equal(b.settings.modules.recordSpeed.bypass, true);
+  const introPower = find(view, 'button-bypass-intro');
+  const recordSpeedPower = find(view, 'button-bypass-recordSpeed');
+  assert.ok(recordSpeedPower);
+  assert.equal(recordSpeedPower.props.className, introPower.props.className);
+  assert.equal(recordSpeedPower.props.title, introPower.props.title);
+
+  find(view, 'button-expand-recordSpeed').props.onClick();
+  view = render();
+  assert.equal(find(view, 'button-record-speed-45').props.disabled, true);
+  find(view, 'button-bypass-recordSpeed').props.onClick();
+  view = render();
+  assert.equal(find(view, 'button-record-speed-45').props.disabled, false);
+  find(view, 'button-record-speed-45').props.onClick();
+  assert.equal(b.settings.modules.recordSpeed.params.rpm, 45);
+  assert.deepEqual(parameterCalls, [['recordSpeed','rpm',45]]);
+});

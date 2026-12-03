@@ -5,7 +5,7 @@ class RecordProcessor extends AudioWorkletProcessor {
     super();
     const p=options.processorOptions;
     this.s=p.settings; this.kind=p.kind;this.duration=p.duration||1;
-    this.offset=p.offset||0;this.start=p.start||0;this.sample=p.noise||null;
+    this.offset=p.offset||0;this.start=p.start||0;this.sample=p.noise||null;this.speed=p.speed||1;
     this.frame=0;this.state=(this.s.seed ^ ({width:1,saturation:2,motion:3,surface:4,hum:5,tape:6}[this.kind]*2654435761))>>>0||1;
     this.low=[0,0];this.prev=[0,0];this.rings=[new Float32Array(16384),new Float32Array(16384)];this.write=0;
     this.drift=0;this.target=0;this.clicks=[];this.env=0;this.dip=0;this.noiseLow=0;
@@ -53,14 +53,15 @@ class RecordProcessor extends AudioWorkletProcessor {
   process(inputs,outputs){
     if(this.disposed)return false;
     const input=inputs[0],out=outputs[0],s=this.s,p=s.modules[this.kind].params,a=s.age/100;
+    const recordSpeed=s.modules.recordSpeed,rotationRpm=recordSpeed&&!recordSpeed.bypass?recordSpeed.params.rpm:s.rpm;
     const intensity=Math.max(0,Math.min(1,(s.intensity??0)/100)),intensityGain=1+intensity;
     const clustering=this.kind==='surface'?(p.clustering??0)/100*.75:0;
-    const clusterDecay=Math.exp(-1/(.4*sampleRate));
+    const clusterDecay=Math.exp(-this.speed/(.4*sampleRate));
     if(!clustering||!p.scratch)this.scratchExcitation=0;
     for(let i=0;i<out[0].length;i++){
       // frame is local to this processor, but start is on the context's clock.
       // Rebuilt graphs must not mistake elapsed context time for a long lead-in.
-      const t=this.frame/sampleRate,time=(currentFrame+i)/sampleRate,track=Math.max(0,time-this.start+this.offset);
+      const t=this.frame/sampleRate,time=(currentFrame+i)/sampleRate,track=Math.max(0,this.offset+(time-this.start)*this.speed);
       const l=input[0]?.[i]||0,r=input[1]?.[i]??l;
       let L=l,R=r;
       if(this.kind==='width'){
@@ -78,7 +79,7 @@ class RecordProcessor extends AudioWorkletProcessor {
       }else if(this.kind==='motion'){
         if(this.frame%Math.max(1,Math.floor(sampleRate*.6))===0)this.target=this.random()*2-1;
         this.drift+=(this.target-this.drift)/sampleRate;
-        const rev=2*Math.PI*s.rpm/60*t;
+        const rev=2*Math.PI*rotationRpm/60*t;
         const wobble=a*intensityGain*(p.wow/100*.004*Math.sin(2*Math.PI*p.wowRate*t)+p.flutter/100*.00025*Math.sin(2*Math.PI*p.flutterRate*t)+p.drift/100*.003*this.drift+p.warp/100*.003*Math.sin(rev));
         const delay=(.014+wobble)*sampleRate;
         let pos=(this.write-delay+16384)%16384,idx=Math.floor(pos),f=pos-idx;
@@ -99,27 +100,28 @@ class RecordProcessor extends AudioWorkletProcessor {
         if(this.random()<1-Math.exp(-eventRate/sampleRate)){
           const scratch=this.random()<scratchRate/(eventRate||1);
           if(scratch)this.scratchExcitation+=clustering/.4;
-          const click={age:0,len:Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)),amp:(this.random()*2-1)*(scratch?(p.scratchLevel??25)/100*.48:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)};
+          const click={age:0,len:Math.max(1,Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)/this.speed)),amp:(this.random()*2-1)*(scratch?(p.scratchLevel??25)/100*.48:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)};
           this.clicks.push(click);
         }
         // One persistent mark per revolution, from the beginning to the end of
         // the source. No random arrival, repeat limit, or fading between turns.
         if(time>=this.start&&track<this.duration){
           if(p.deepScratch){
-            const markFrame=Math.floor(((this.turn+1e-10)%1)*60/s.rpm*sampleRate);
-            if(markFrame<this.deepScratchWave.length)noise+=this.deepScratchWave[markFrame]*(p.deepScratchLevel??50)/100*.9;
+            const markFrame=Math.floor(((this.turn+1e-10)%1)*60/rotationRpm*sampleRate);
+            const deepFrame=Math.floor(markFrame*this.speed);
+            if(deepFrame<this.deepScratchWave.length)noise+=this.deepScratchWave[deepFrame]*(p.deepScratchLevel??50)/100*.9;
           }
-          this.turn+=s.rpm/(60*sampleRate);
+          this.turn+=rotationRpm/(60*sampleRate);
         }
         for(let n=this.clicks.length-1;n>=0;n--){const c=this.clicks[n],u=c.age/c.len;noise+=c.amp*(c.shape===0?Math.exp(-u*8):c.shape===1?Math.sin(u*Math.PI*6)*Math.exp(-u*6):(1-u)*(c.age%2?1:-1));if(++c.age>=c.len)this.clicks.splice(n,1);}
         if(this.sample?.length)noise+=this.sample[Math.floor(track*sampleRate)%this.sample.length]*p.sample/100*.3;
         // The stylus lands at playback start, before the music when lead-in is set.
         const ip=s.modules.intro,leadIn=Math.max(0,ip.params.leadIn||0),leadOut=Math.max(0,ip.params.leadOut||0);
         const outside=!ip.bypass&&(time<this.start||track>this.duration);
-        const dropTime=this.start-(this.offset===0?leadIn:0),dropFrame=Math.floor((time-dropTime)*sampleRate);
+        const dropTime=this.start-(this.offset===0?leadIn:0),dropFrame=Math.floor((time-dropTime)*sampleRate*this.speed);
         const needle=!ip.bypass&&this.offset===0&&dropFrame>=0&&dropFrame<this.needleDrop.length?this.needleDrop[dropFrame]:0;
         const inLeadIn=!ip.bypass&&this.offset===0&&time>=dropTime&&time<this.start;
-        const inLeadOut=!ip.bypass&&track>=this.duration&&track<this.duration+leadOut;
+        const inLeadOut=!ip.bypass&&track>=this.duration&&track<this.duration+leadOut*this.speed;
         let grooveBed=0;
         if(inLeadIn||inLeadOut){
           const edgeRaw=this.edgeRandom()*2-1;

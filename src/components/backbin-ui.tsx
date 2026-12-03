@@ -195,9 +195,9 @@ export function Knob({
   );
 }
 
-export function Toggle({ on, onClick, children, testId, title }: { on: boolean; onClick: () => void; children: ReactNode; testId: string; title?: string }) {
+export function Toggle({ on, onClick, children, testId, title, disabled }: { on: boolean; onClick: () => void; children: ReactNode; testId: string; title?: string; disabled?: boolean }) {
   return (
-    <button type="button" title={title} className={`btn ${on ? 'on-chip' : ''}`} onClick={onClick} aria-pressed={on} data-testid={testId}>
+    <button type="button" title={title} className={`btn ${on ? 'on-chip' : ''}`} onClick={onClick} aria-pressed={on} disabled={disabled} data-testid={testId}>
       {children}
     </button>
   );

@@ -3,6 +3,25 @@ export interface Settings { age: number; intensity: number; seed: number; lockSe
 export interface Preset { id: string; name: string; description?: string; settings: Settings }
 const c = (key: string, label: string, min: number, max: number, step = 1, unit = '%') => ({key,label,min,max,step,unit});
 export const ERAS = ['1930s–40s shellac 78','1950s','1960s','1970s','1980s','1990s'];
+export const RPM_OPTIONS = [
+  {value:16.666667,label:'16⅔'},
+  {value:33.333333,label:'33⅓'},
+  {value:45,label:'45'},
+  {value:78,label:'78'},
+] as const;
+export function normalizeRpm(value:number):number|undefined {
+  const nearest=RPM_OPTIONS.reduce((best,current)=>Math.abs(current.value-value)<Math.abs(best.value-value)?current:best);
+  return Math.abs(nearest.value-value)<.51?nearest.value:undefined;
+}
+export function playbackRate(s:Settings):number {
+  const record=s.modules.recordSpeed;
+  const target=record?.params?.rpm;
+  return record&&!record.bypass&&s.rpm>0&&Number.isFinite(target)?target/s.rpm:1;
+}
+export function playbackRpm(s:Settings):number {
+  const record=s.modules.recordSpeed;
+  return record&&!record.bypass&&Number.isFinite(record.params?.rpm)?record.params.rpm:s.rpm;
+}
 export const MODULES = [
   {id:'width',name:'Stereo width',description:'Narrow the image. Keep the low end in the center.',controls:[c('width','Width',0,100),c('bassMono','Bass-to-mono',40,400,1,'Hz'),c('mono','Mono sum',0,100,1,'%')]},
   {id:'saturation',name:'Saturation and groove wear',description:'Soft groove overload and increasing inner-groove wear.',controls:[c('drive','Drive',0,100),c('wear','Inner-groove wear',0,100)]},
@@ -16,24 +35,30 @@ export const MODULES = [
   {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,40),c('size','Decay',0.1,5,0.05,'s')]},
   {id:'intro',name:'Needle drop and lead-out',description:'Hear the lead-in, lead-out groove, and spindown in playback and export.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,5,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
   {id:'ducking',name:'Ducking',description:'Real records don’t lower surface noise under music; leave Ducking off for natural playback.',controls:[c('duck','Noise ducking',0,100)]},
+  {id:'recordSpeed',name:'Record Speed',description:'Change playback pitch and duration relative to Normal Speed.',controls:[c('rpm','Playback speed',16.666667,78,0.01,'RPM')]},
 ];
 // These settings schedule source automation or rebuild nodes rather than only updating module parameters.
 export function playbackStructureKey(s:Settings):string {
-  return JSON.stringify([s.seed,s.modules.room.params.size,s.modules.ghost.params.time,s.modules.intro.bypass,s.modules.intro.params.leadIn,s.modules.intro.params.leadOut,s.modules.intro.params.spindown]);
+  return JSON.stringify([s.seed,s.modules.room.params.size,s.modules.ghost.params.time,s.modules.intro.bypass,s.modules.intro.params.leadIn,s.modules.intro.params.leadOut,s.modules.intro.params.spindown,playbackRate(s)]);
 }
 export function defaults(): Settings {
-  const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,25,0,0,50,65,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],ducking:[60],intro:[0,0,0]};
-  return {age:55,intensity:0,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:m.id==='intro'||m.id==='room'||m.id==='ducking',params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
+  const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,25,0,0,50,65,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],ducking:[60],intro:[0,0,0],recordSpeed:[33.333333]};
+  return {age:55,intensity:0,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:m.id==='intro'||m.id==='room'||m.id==='ducking'||m.id==='recordSpeed',params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
 }
 export function eraSettings(s:Settings,era:string):Settings {
   const n=structuredClone(s), i=ERAS.indexOf(era); if(i<0)return n;
+  const previousRpm=n.rpm;
+  const speedModule=n.modules.recordSpeed;
+  const followNormalSpeed=!!speedModule?.bypass&&Math.abs(speedModule.params.rpm-previousRpm)<.51;
   n.era=era; n.rpm=i===0?78:33.333333; n.mono=i<2;
+  if(followNormalSpeed&&speedModule)speedModule.params.rpm=n.rpm;
   Object.assign(n.modules.eq.params,{highpass:[180,130,85,65,45,40][i],lowpass:[4500,6500,9000,11000,14000,16000][i]});
   n.modules.width.params.width=[0,10,50,72,90,100][i];
   n.modules.surface.params.dust=[70,48,34,23,14,7][i]; return n;
 }
 const preset=(id:string,name:string,description:string,age:number,era:string,changes:Record<string,Record<string,number>>={},intensity=0):Preset=>{
   const s=eraSettings(defaults(),era);s.age=age;s.intensity=intensity;s.modules.room.bypass=true;s.modules.ducking.bypass=true;
+  s.modules.recordSpeed.bypass=true;
   for(const [id,p]of Object.entries(changes))Object.assign(s.modules[id].params,p);
   return {id,name,description,settings:s};
 };
@@ -55,8 +80,22 @@ export function validateSettings(value:unknown):Settings {
   n.age=Math.max(0,Math.min(100,v.age)); n.seed=Number(v.seed)>>>0;n.lockSeed=v.lockSeed!==false;
   n.intensity=typeof v.intensity==='number'&&Number.isFinite(v.intensity)?Math.max(0,Math.min(100,v.intensity)):0;
   if(ERAS.includes(v.era))n.era=v.era;
-  if(v.rpm>=33&&v.rpm<34)n.rpm=33.333333;else if([78,45].includes(v.rpm))n.rpm=v.rpm;n.mono=!!v.mono;
-  for(const m of MODULES){const src=v.modules?.[m.id];if(!src)continue;n.modules[m.id].bypass=!!src.bypass;for(const c of m.controls){let x=src.params?.[c.key];if(typeof x==='number'&&Number.isFinite(x)){if(m.id==='width'&&c.key==='mono'&&x===1)x=100;n.modules[m.id].params[c.key]=Math.max(c.min,Math.min(c.max,x));}}}
+  if(typeof v.rpm==='number'&&Number.isFinite(v.rpm))n.rpm=normalizeRpm(v.rpm)??n.rpm;
+  n.mono=!!v.mono;
+  for(const m of MODULES){
+    const src=v.modules?.[m.id];
+    if(!src)continue;
+    n.modules[m.id].bypass=!!src.bypass;
+    for(const control of m.controls){
+      let x=src.params?.[control.key];
+      if(typeof x!=='number'||!Number.isFinite(x))continue;
+      if(m.id==='width'&&control.key==='mono'&&x===1)x=100;
+      n.modules[m.id].params[control.key]=Math.max(control.min,Math.min(control.max,x));
+    }
+  }
+  const importedPlaybackRpm=v.modules?.recordSpeed?.params?.rpm;
+  const validPlaybackRpm=typeof importedPlaybackRpm==='number'&&Number.isFinite(importedPlaybackRpm)?normalizeRpm(importedPlaybackRpm):undefined;
+  n.modules.recordSpeed.params.rpm=validPlaybackRpm??n.rpm;
   if(!v.modules?.ducking||Object.prototype.hasOwnProperty.call(v.modules.ducking.params||{},'enabled')){n.modules.ducking.bypass=true;n.modules.room.bypass=true;}
   return n;
 }

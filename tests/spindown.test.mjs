@@ -15,7 +15,7 @@ function load(name, require = () => { throw Error('Unexpected import'); }) {
   return exports;
 }
 
-const {defaults, playbackStructureKey, validateSettings, BUILTIN_PRESETS} = load('settings');
+const {defaults, playbackStructureKey, validateSettings, eraSettings, ERAS, BUILTIN_PRESETS, RPM_OPTIONS, playbackRate} = load('settings');
 
 function param() {
   return {
@@ -40,6 +40,7 @@ function setup() {
   }
   const {createGraph} = load('engine', (name) => {
     if (name.endsWith('?url')) return {default: 'worklet.js'};
+    if (name === './settings') return load('settings');
     if (name === './output-ceiling') return {clampOutputSample: value => Math.max(-.997,Math.min(.997,value))};
     return new Proxy({}, {get: () => Module});
   });
@@ -72,6 +73,63 @@ test('spindown schedules pitch slowdown and fade in playback and export', async 
     assert.deepEqual(gains[2].gain.events, [['set', 1, end - 1], ['linear', 0, end]]);
     assert.deepEqual(source.stops, [end + .01]);
   }
+});
+
+test('Record Speed choices are off by default and scale playback relative to Normal Speed', () => {
+  const settings = defaults();
+  assert.equal(settings.modules.recordSpeed.bypass, true);
+  assert.equal(playbackRate(settings), 1);
+  for (const preset of BUILTIN_PRESETS) {
+    assert.equal(preset.settings.modules.recordSpeed.bypass, true);
+    assert.equal(preset.settings.modules.recordSpeed.params.rpm,preset.settings.rpm);
+  }
+  assert.equal(Array.from(RPM_OPTIONS, option => option.label).join(','), '16⅔,33⅓,45,78');
+  settings.modules.recordSpeed.bypass = false;
+  settings.modules.recordSpeed.params.rpm = 16.666667;
+  settings.rpm = 33.333333;
+  assert.ok(Math.abs(playbackRate(settings) - .5) < 1e-6);
+  settings.modules.recordSpeed.params.rpm = 45;
+  assert.ok(Math.abs(playbackRate(settings) - 1.35) < 1e-6);
+  settings.rpm = 78;
+  settings.modules.recordSpeed.params.rpm = 16.666667;
+  assert.ok(Math.abs(playbackRate(settings) - (16.666667 / 78)) < 1e-9);
+  const prior=defaults();
+  const shellac=eraSettings(prior,ERAS[0]);
+  assert.equal(shellac.rpm,78);
+  assert.equal(shellac.modules.recordSpeed.params.rpm,78);
+  const legacy=defaults();
+  legacy.rpm=78;
+  delete legacy.modules.recordSpeed;
+  const restored=validateSettings(legacy);
+  assert.equal(restored.modules.recordSpeed.bypass,true);
+  assert.equal(restored.modules.recordSpeed.params.rpm,78);
+});
+
+test('only active Record Speed settings invalidate playback structure', () => {
+  const settings=defaults(),initial=playbackStructureKey(settings);
+  settings.modules.recordSpeed.params.rpm=45;
+  assert.equal(playbackStructureKey(settings),initial,'changing a bypassed target does not restart playback');
+  settings.modules.recordSpeed.bypass=false;
+  assert.notEqual(playbackStructureKey(settings),initial,'activating a different RPM reschedules playback');
+  settings.modules.recordSpeed.bypass=true;
+  assert.equal(playbackStructureKey(settings),initial,'bypassing Record Speed restores normal playback timing');
+});
+
+test('Record Speed scales the playback source, track end, lead-out and spindown', async () => {
+  const {createGraph, context, source} = setup();
+  const settings = defaults();
+  settings.modules.recordSpeed.bypass = false;
+  settings.modules.recordSpeed.params.rpm = 45;
+  settings.modules.intro.bypass = false;
+  settings.modules.intro.params.leadIn = .5;
+  settings.modules.intro.params.leadOut = .75;
+  settings.modules.intro.params.spindown = 1;
+  const graph = await createGraph(context, {duration:12}, settings);
+  const speed = 45 / 33.333333;
+  const end = graph.contentStart + 12 / speed;
+  assert.equal(source.playbackRate.value, speed);
+  assert.ok(Math.abs(graph.endTime - (end + .75)) < 1e-9);
+  assert.deepEqual(source.playbackRate.events, [['set',speed,end-2],['exponential',speed*.08,end]]);
 });
 
 test('disabled and bypassed spindown do not schedule a slowdown or fade', async () => {

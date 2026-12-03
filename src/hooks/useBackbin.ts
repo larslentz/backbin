@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {BUILTIN_PRESETS,defaults,eraSettings,validateSettings,playbackStructureKey,type Settings,type Preset} from '../audio/settings';
+import {BUILTIN_PRESETS,defaults,eraSettings,validateSettings,playbackStructureKey,normalizeRpm,type Settings,type Preset} from '../audio/settings';
 import {createGraph,render,rms,type Graph} from '../audio/engine';
 import {download,mp3,wav24} from '../audio/export';
 import {renderWaveform,type WaveformOverview} from '../audio/waveform';
@@ -27,7 +27,7 @@ export function useBackbin(){
   const getContext=()=>{if(!context.current)context.current=new AudioContext({sampleRate:44100});return context.current;};
   const fail=(e:unknown)=>setError(e instanceof Error?e.message:String(e));
   useEffect(()=>{try{localStorage.setItem('backbin-presets',JSON.stringify(customPresets));}catch{setError('Your browser could not save presets. Export them as JSON to keep a copy.');}},[customPresets]);
-  const currentPosition=()=>graph.current&&context.current?Math.min(state.current.buffer?.duration||0,offset.current+Math.max(0,context.current.currentTime-started.current)):state.current.position;
+  const currentPosition=()=>graph.current&&context.current?Math.min(state.current.buffer?.duration||0,offset.current+Math.max(0,context.current.currentTime-started.current)*graph.current.playbackRate):state.current.position;
   const stop=useCallback(()=>{playToken.current++;const p=currentPosition();graph.current?.dispose();graph.current=null;setPlaying(false);setPosition(p);recordOperation(state.current.buffer?'ready':'idle');},[]);
   const compare=()=>{const g=graph.current,c=context.current,s=state.current;if(!g||!c)return;
     const ratio=s.loudnessMatch&&s.buffer&&s.processed?Math.max(.25,Math.min(4,rms(s.buffer)/Math.max(.00001,s.processed.rms))):1;
@@ -172,5 +172,5 @@ export function useBackbin(){
     }catch(e){fail(e);}finally{operation.current=false;setBusy('');recordOperation('ready');}
   }
   return {settings,fileName,buffer,processed,playing,position,duration:buffer?.duration||0,original,loudnessMatch,loop,peak,clipping,busy,progress,error,customPresets,selectedPreset,noiseName,waveformStatus,generateWaveform,
-     loadFile,loadSampleSession,togglePlay,seek,setOriginal,setLoudnessMatch,setLoop,setAge:(n:number)=>change(s=>{s.age=n;}),setIntensity:(n:number)=>change(s=>{s.intensity=Math.max(0,Math.min(100,n));}),setEra:(era:string)=>setSettings(s=>eraSettings(s,era)),setRpm:(n:number)=>change(s=>{s.rpm=n<34?33.333333:n;}),setMono:(n:boolean)=>change(s=>{s.mono=n;}),setSeed:(n:number)=>change(s=>{s.seed=n>>>0;}),setLockSeed:(n:boolean)=>change(s=>{s.lockSeed=n;}),reroll:()=>{if(!settings.lockSeed)change(s=>{s.seed=crypto.getRandomValues(new Uint32Array(1))[0];});},setParam,toggleBypass:(id:string)=>change(s=>{s.modules[id].bypass=!s.modules[id].bypass;}),applyPreset,savePreset,renamePreset,deletePreset,importPresets,exportPresets,exportAudio,loadNoise,clearError:()=>setError('')};
+      loadFile,loadSampleSession,togglePlay,seek,setOriginal,setLoudnessMatch,setLoop,setAge:(n:number)=>change(s=>{s.age=n;}),setIntensity:(n:number)=>change(s=>{s.intensity=Math.max(0,Math.min(100,n));}),setEra:(era:string)=>setSettings(s=>eraSettings(s,era)),setRpm:(n:number)=>change(s=>{const previous=s.rpm,next=normalizeRpm(n)??previous;s.rpm=next;if(s.modules.recordSpeed.bypass&&Math.abs(s.modules.recordSpeed.params.rpm-previous)<.51)s.modules.recordSpeed.params.rpm=next;}),setMono:(n:boolean)=>change(s=>{s.mono=n;}),setSeed:(n:number)=>change(s=>{s.seed=n>>>0;}),setLockSeed:(n:boolean)=>change(s=>{s.lockSeed=n;}),reroll:()=>{if(!settings.lockSeed)change(s=>{s.seed=crypto.getRandomValues(new Uint32Array(1))[0];});},setParam,toggleBypass:(id:string)=>change(s=>{s.modules[id].bypass=!s.modules[id].bypass;}),applyPreset,savePreset,renamePreset,deletePreset,importPresets,exportPresets,exportAudio,loadNoise,clearError:()=>setError('')};
 }

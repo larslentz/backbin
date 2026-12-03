@@ -35,6 +35,7 @@ function graphHarness() {
   const moduleNames = ['width','saturation','motion','eq','compression','ghost','surface','hum','tape','room','intro'];
   const engine = load('engine', name => {
     if (name.endsWith('?url')) return {default: 'record-worklets.js'};
+    if (name === './settings') return load('settings');
     if (name === './output-ceiling') return ceiling;
     const module = moduleNames.find(id => name === `./modules/${id}`);
     if (module) return {[module==='eq'?'EQ':module[0].toUpperCase()+module.slice(1)]: Module};
@@ -48,6 +49,7 @@ function graphHarness() {
     audioWorklet: {async addModule() {}},
     createBufferSource() {
       const source = makeNode();
+      source.playbackRate = parameter();
       source.start = () => {};
       source.stop = () => {};
       return source;
