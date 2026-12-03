@@ -83,10 +83,10 @@ test('gentle and heavy-wear presets apply intensity with their source settings',
 
 test('Ducking and Small room are off in defaults and every factory preset',()=>{
   const base=defaults();
-  assert.equal(base.modules.ducking.params.enabled,0);
+  assert.equal(base.modules.ducking.bypass,true);
   assert.equal(base.modules.room.bypass,true);
   for(const preset of BUILTIN_PRESETS){
-    assert.equal(preset.settings.modules.ducking.params.enabled,0,`${preset.name} leaves Ducking off`);
+    assert.equal(preset.settings.modules.ducking.bypass,true,`${preset.name} leaves Ducking off`);
     assert.equal(preset.settings.modules.room.bypass,true,`${preset.name} bypasses Small room`);
   }
   const legacy=structuredClone(base);
@@ -94,10 +94,18 @@ test('Ducking and Small room are off in defaults and every factory preset',()=>{
   legacy.modules.surface.params.duck=100;
   legacy.modules.room.bypass=false;
   const updated=validateSettings(legacy);
-  assert.equal(updated.modules.ducking.params.enabled,0);
+  assert.equal(updated.modules.ducking.bypass,true);
   assert.equal(updated.modules.room.bypass,true);
   assert.equal(Object.hasOwn(updated.modules.surface.params,'duck'),false);
-  assert.equal(MODULES.findIndex(module=>module.id==='ducking'),MODULES.findIndex(module=>module.id==='room')+1);
+  const interim=structuredClone(base);
+  interim.modules.ducking.params.enabled=1;
+  interim.modules.ducking.bypass=false;
+  interim.modules.room.bypass=false;
+  const updatedInterim=validateSettings(interim);
+  assert.equal(updatedInterim.modules.ducking.bypass,true);
+  assert.equal(updatedInterim.modules.room.bypass,true);
+  assert.equal(MODULES.findIndex(module=>module.id==='intro'),MODULES.findIndex(module=>module.id==='room')+1);
+  assert.equal(MODULES.findIndex(module=>module.id==='ducking'),MODULES.findIndex(module=>module.id==='intro')+1);
   assert.equal(MODULES.find(module=>module.id==='surface').controls.some(control=>control.key==='duck'),false);
 });
 
@@ -113,16 +121,16 @@ test('neutral intensity produces identical output to older settings without the 
   }
 });
 
-test('ducking is off by default and the relocated toggle preserves its noise reduction',()=>{
+test('Ducking is off by default and its bypass button controls the original reduction',()=>{
   const input=[new Float32Array(8192).fill(.5),new Float32Array(8192).fill(.5)];
   const settings=defaults();
   settings.age=100;
   Object.assign(settings.modules.surface.params,{dust:40,crackle:0,pop:0,scratch:0,deepScratch:0,sample:0});
   settings.modules.ducking.params.duck=100;
-  assert.equal(settings.modules.ducking.params.enabled,0);
+  assert.equal(settings.modules.ducking.bypass,true);
   const off=processor('surface',settings).process(.2,input);
   const enabled=structuredClone(settings);
-  enabled.modules.ducking.params.enabled=1;
+  enabled.modules.ducking.bypass=false;
   const on=processor('surface',enabled).process(.2,input);
   const offNoise=off[0].map(value=>value-.5),onNoise=on[0].map(value=>value-.5);
   assert.ok(rms(onNoise)<rms(offNoise)*.2,'enabled Ducking should retain the established envelope reduction');
@@ -133,7 +141,8 @@ test('more intensity raises surface noise and reduces enabled ducking smoothly',
   const settings=defaults();
   settings.age=100;
   Object.assign(settings.modules.surface.params,{dust:40,crackle:0,pop:0,scratch:0,deepScratch:0,sample:0});
-  Object.assign(settings.modules.ducking.params,{enabled:1,duck:100});
+  settings.modules.ducking.bypass=false;
+  settings.modules.ducking.params.duck=100;
   const low=processor('surface',{...settings,intensity:0}).process(.2,input);
   const high=processor('surface',{...settings,intensity:100}).process(.2,input);
   const lowNoise=low[0].map(value=>value-.5),highNoise=high[0].map(value=>value-.5);
@@ -224,7 +233,8 @@ test('maximum Age and intensity keep combined wear intelligible behind the outpu
     dust:100,crackle:100,pop:100,scratch:30,scratchLevel:100,clustering:100,
     deepScratch:1,deepScratchLevel:100,color:100,sample:100,
   });
-  Object.assign(settings.modules.ducking.params,{enabled:1,duck:100});
+  settings.modules.ducking.bypass=false;
+  settings.modules.ducking.params.duck=100;
   Object.assign(settings.modules.hum.params,{hum:100,rumble:100});
   Object.assign(settings.modules.tape.params,{dropouts:100,hiss:100,dub:100});
   const sampleNoise=Float32Array.from({length:sampleRate},(_,i)=>Math.sin(2*Math.PI*8200*i/sampleRate)*.1);

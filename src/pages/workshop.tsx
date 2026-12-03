@@ -312,35 +312,22 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
             return { ...current, [m.id]: nextOpen, ...(peerId ? { [peerId]: nextOpen } : {}) };
           });
           return (
-            <div key={m.id} className={`panel transition-opacity ${m.id === 'ducking' ? 'md:col-span-2 ' : ''}${bypass ? 'opacity-60' : ''}`} data-testid={`module-${m.id}`}>
+            <div key={m.id} className={`panel transition-opacity ${bypass ? 'opacity-60' : ''}`} data-testid={`module-${m.id}`}>
               <div className="flex items-center gap-3 p-3">
-                {m.id !== 'ducking' && (
-                  <button className={`w-7 h-7 rounded-full grid place-items-center border transition-colors ${bypass ? 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]' : 'border-transparent bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]'}`} title={bypass ? 'Bypassed, click to enable' : 'Active, click to bypass'} onClick={() => b.toggleBypass(m.id)} data-testid={`button-bypass-${m.id}`}>
-                    <Power className="w-3.5 h-3.5" />
-                  </button>
-                )}
+                <button className={`w-7 h-7 rounded-full grid place-items-center border transition-colors ${bypass ? 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]' : 'border-transparent bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]'}`} title={bypass ? 'Bypassed, click to enable' : 'Active, click to bypass'} onClick={() => b.toggleBypass(m.id)} data-testid={`button-bypass-${m.id}`}>
+                  <Power className="w-3.5 h-3.5" />
+                </button>
                 <button className="flex flex-1 items-center gap-3 text-left min-w-0" onClick={toggleOpen} aria-expanded={isOpen} data-testid={`button-expand-${m.id}`}>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold">{m.name}</div>
-                    <div className="text-[11px] text-[hsl(var(--muted-foreground))] truncate">{m.description}</div>
+                    <div className={`text-[11px] text-[hsl(var(--muted-foreground))] ${m.id === 'ducking' ? 'whitespace-normal' : 'truncate'}`}>{m.description}</div>
                   </div>
                   <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
               </div>
               {isOpen && (
                 <div className="px-3 pb-3 grid sm:grid-cols-2 gap-x-4 gap-y-2 rise" style={{ animationDuration: '.3s' }}>
-                  {m.controls.map((c) => m.id === 'ducking' && c.key === 'enabled' ? (
-                    <div key={c.key} className="sm:col-span-2 grid sm:grid-cols-[auto_1fr] items-center gap-3">
-                      <button
-                        type="button"
-                        className={`btn ${st.params.enabled ? 'on-chip' : ''}`}
-                        aria-pressed={!!st.params.enabled}
-                        onClick={() => b.setParam(m.id, c.key, st.params.enabled ? 0 : 1)}
-                        data-testid="button-ducking-toggle"
-                      >Ducking: {st.params.enabled ? 'On' : 'Off'}</button>
-                      <p className="text-[11px] text-[hsl(var(--muted-foreground))]">Real records don’t automatically lower surface noise when music plays. Leave this off for natural playback, or turn it on to tuck the noise beneath louder passages.</p>
-                    </div>
-                  ) : m.id === 'intro' && c.key === 'spindown' ? (
+                  {m.controls.map((c) => m.id === 'intro' && c.key === 'spindown' ? (
                     <div key={c.key} className="sm:col-span-2">
                       <button
                         type="button"

@@ -87,8 +87,8 @@ class RecordProcessor extends AudioWorkletProcessor {
         this.write=(this.write+1)%16384;this.frame++;continue;
       }else if(this.kind==='surface'){
         const level=Math.max(Math.abs(l),Math.abs(r));this.env+=(level-this.env)*(level>this.env?.02:.0004);
-        const ducking=s.modules.ducking?.params;
-        const duck=ducking?.enabled?1/(1+this.env*ducking.duck/100*(1-intensity)*14):1;
+        const ducking=s.modules.ducking;
+        const duck=ducking&&!ducking.bypass?1/(1+this.env*ducking.params.duck/100*(1-intensity)*14):1;
         const raw=this.random()*2-1;this.noiseLow+=.04*(raw-this.noiseLow);
         let noise=(raw*(1-p.color/100)+this.noiseLow*2*p.color/100)*p.dust/100*.035;
         // A subcritical self-exciting process creates clumps, not a higher mean rate.

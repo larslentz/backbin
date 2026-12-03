@@ -14,16 +14,16 @@ export const MODULES = [
   {id:'hum',name:'Hum and rumble',description:'Mains hum, harmonics and low turntable rumble.',controls:[c('hum','Hum level',0,100),c('frequency','Mains frequency',50,60,10,'Hz'),c('rumble','Rumble',0,100)]},
   {id:'tape',name:'Dropouts and cassette',description:'Momentary tone/level dips and a dubbed cassette texture.',controls:[c('dropouts','Dropouts',0,100),c('hiss','Tape hiss',0,100),c('dub','Cassette dub',0,100)]},
   {id:'room',name:'Small room',description:'A short, quiet room at the end of the chain.',controls:[c('mix','Room mix',0,25),c('size','Decay',0.1,1.2,0.05,'s')]},
-  {id:'ducking',name:'Ducking',description:'Optionally lower surface noise beneath the music.',controls:[c('enabled','On/off',0,1,1,''),c('duck','Noise ducking',0,100)]},
   {id:'intro',name:'Needle drop and lead-out',description:'Hear the lead-in, lead-out groove, and spindown in playback and export.',controls:[c('leadIn','Needle lead-in',0,3,0.25,'s'),c('leadOut','Lead-out groove',0,5,0.25,'s'),c('spindown','Spindown',0,1,1,'')]},
+  {id:'ducking',name:'Ducking',description:'Real records don’t lower surface noise under music; leave Ducking off for natural playback.',controls:[c('duck','Noise ducking',0,100)]},
 ];
 // These settings schedule source automation or rebuild nodes rather than only updating module parameters.
 export function playbackStructureKey(s:Settings):string {
   return JSON.stringify([s.seed,s.modules.room.params.size,s.modules.ghost.params.time,s.modules.intro.bypass,s.modules.intro.params.leadIn,s.modules.intro.params.leadOut,s.modules.intro.params.spindown]);
 }
 export function defaults(): Settings {
-  const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,25,0,0,50,65,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],ducking:[0,60],intro:[0,0,0]};
-  return {age:55,intensity:0,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:m.id==='room',params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
+  const values: Record<string,number[]> = {width:[72,120,0],saturation:[30,18],motion:[20,0.65,12,28,10,8],eq:[65,11000,-0.6,1.2],compression:[22],ghost:[2,0.2],surface:[23,22,14,12,25,0,0,50,65,25],hum:[4,60,8],tape:[8,6,0],room:[4,0.4],ducking:[60],intro:[0,0,0]};
+  return {age:55,intensity:0,seed:1973,lockSeed:true,era:'1970s',rpm:33.333333,mono:false,modules:Object.fromEntries(MODULES.map(m=>[m.id,{bypass:m.id==='room'||m.id==='ducking',params:Object.fromEntries(m.controls.map((p,i)=>[p.key,values[m.id][i]]))}]))};
 }
 export function eraSettings(s:Settings,era:string):Settings {
   const n=structuredClone(s), i=ERAS.indexOf(era); if(i<0)return n;
@@ -33,7 +33,7 @@ export function eraSettings(s:Settings,era:string):Settings {
   n.modules.surface.params.dust=[70,48,34,23,14,7][i]; return n;
 }
 const preset=(id:string,name:string,description:string,age:number,era:string,changes:Record<string,Record<string,number>>={},intensity=0):Preset=>{
-  const s=eraSettings(defaults(),era);s.age=age;s.intensity=intensity;s.modules.room.bypass=true;s.modules.ducking.params.enabled=0;
+  const s=eraSettings(defaults(),era);s.age=age;s.intensity=intensity;s.modules.room.bypass=true;s.modules.ducking.bypass=true;
   for(const [id,p]of Object.entries(changes))Object.assign(s.modules[id].params,p);
   return {id,name,description,settings:s};
 };
@@ -57,6 +57,6 @@ export function validateSettings(value:unknown):Settings {
   if(ERAS.includes(v.era))n.era=v.era;
   if(v.rpm>=33&&v.rpm<34)n.rpm=33.333333;else if([78,45].includes(v.rpm))n.rpm=v.rpm;n.mono=!!v.mono;
   for(const m of MODULES){const src=v.modules?.[m.id];if(!src)continue;n.modules[m.id].bypass=!!src.bypass;for(const c of m.controls){let x=src.params?.[c.key];if(typeof x==='number'&&Number.isFinite(x)){if(m.id==='width'&&c.key==='mono'&&x===1)x=100;n.modules[m.id].params[c.key]=Math.max(c.min,Math.min(c.max,x));}}}
-  if(!v.modules?.ducking){n.modules.ducking.params.enabled=0;n.modules.room.bypass=true;}
+  if(!v.modules?.ducking||Object.prototype.hasOwnProperty.call(v.modules.ducking.params||{},'enabled')){n.modules.ducking.bypass=true;n.modules.room.bypass=true;}
   return n;
 }

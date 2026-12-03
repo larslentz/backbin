@@ -64,17 +64,17 @@ function textContent(element) {
   return element?.props?.children ? textContent(element.props.children) : '';
 }
 
-test('Ducking has an off-by-default switch, note, and retained amount slider', () => {
+test('Ducking uses the same off-by-default power button as Small room', () => {
   const {Advanced, settingsModule, resetStateIndex} = loadAdvanced();
-  const calls = [];
+  const bypassCalls = [];
   const b = {
     settings: settingsModule.defaults(),
     noiseName: '',
-    setParam: (...args) => calls.push(args),
+    setParam() {},
     setEra() {},
     setRpm() {},
     setMono() {},
-    toggleBypass() {},
+    toggleBypass: (...args) => bypassCalls.push(args),
     loadNoise() {},
   };
   const render = () => {
@@ -84,15 +84,19 @@ test('Ducking has an off-by-default switch, note, and retained amount slider', (
 
   let view = render();
   assert.equal(settingsModule.MODULES.find(module => module.id === 'surface').controls.some(control => control.key === 'duck'), false);
+  const roomPower = find(view, 'button-bypass-room');
+  const duckingPower = find(view, 'button-bypass-ducking');
+  assert.ok(roomPower);
+  assert.ok(duckingPower);
+  assert.equal(duckingPower.props.className, roomPower.props.className);
+  assert.equal(duckingPower.props.title, roomPower.props.title);
+  assert.equal(duckingPower.props.title, 'Bypassed, click to enable');
+  assert.match(textContent(find(view, 'button-expand-ducking')), /Real records don’t lower surface noise under music/);
+  duckingPower.props.onClick();
+  assert.deepEqual(bypassCalls, [['ducking']]);
+
   find(view, 'button-expand-ducking').props.onClick();
   view = render();
 
-  const toggle = find(view, 'button-ducking-toggle');
-  assert.ok(toggle);
-  assert.equal(toggle.props['aria-pressed'], false);
-  assert.match(textContent(toggle), /Ducking: Off/);
   assert.ok(find(view, 'slider-ducking-duck'), 'the existing ducking amount slider remains');
-  assert.match(textContent(find(view, 'module-ducking')), /Real records don’t automatically lower surface noise/);
-  toggle.props.onClick();
-  assert.deepEqual(calls, [['ducking', 'enabled', 1]]);
 });

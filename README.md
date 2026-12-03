@@ -42,7 +42,7 @@ All percentage-like effect amounts are scaled by Age. Filter frequencies interpo
 | Hum | 50/60 Hz fundamental plus harmonics; low-frequency rumble |
 | Tape | Random short level/tone dips, hiss, cassette bandwidth loss |
 | Room | Seeded stereo small-room impulse, 0–25% mix, 0.1–1.2 s decay; off by default |
-| Ducking | Optional envelope-based surface-noise reduction beneath music; off by default |
+| Ducking | Optional envelope-based surface-noise reduction beneath music; controlled by the section power button and off by default |
 | Intro/outro | 0–3 s needle lead-in, 0–5 s lead-out noise, optional final two-second spindown |
 
 Bypass uses a short gain crossfade. Motion is a linearly interpolated fractional delay with a 14 ms baseline. Room size, ghost look-ahead, and intro/lead-out timing changes rebuild playback at the current position. Lead-in, lead-out, and spindown are audible in playback and included in export. The Backbin waveform is a visual summary of track-time audio only; press Play to audition turntable effects. The last source material during a spindown intentionally slows and fades into the lead-out rather than extending track length.
