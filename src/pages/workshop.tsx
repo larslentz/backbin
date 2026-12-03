@@ -557,6 +557,10 @@ export default function Workshop() {
               <p>Sampling old records is a big part of making music, but clearing other people's samples is slow and costly. Run your own demos, stems, and recordings through Backbin, then chop and loop them as if you'd dug them out of a back bin.</p>
             </div>
             <div>
+              <h3 className="font-bold text-[hsl(var(--foreground))]">Play records slower or faster.</h3>
+              <p>Flip the speed switch on the record player to create some nice slow or fast playback effects. Try a 45 single at 33 1/3 rpm, for example.</p>
+            </div>
+            <div>
               <h3 className="font-bold text-[hsl(var(--foreground))]">Make textures from field recordings.</h3>
               <p>Age your rain, street, or night recordings into loops that feel like a found record. Reverse, stretch, or granulate the result for something stranger.</p>
             </div>
