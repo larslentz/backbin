@@ -47,6 +47,13 @@ test('scratch level has independent UI metadata and defaults for all factory pre
   for (const preset of BUILTIN_PRESETS) assert.equal(preset.settings.modules.surface.params.scratchLevel, 25);
 });
 
+test('dust noise color is labeled with white-to-pink endpoints in the UI', () => {
+  const control = MODULES.find(m => m.id === 'surface').controls.find(c => c.key === 'color');
+  assert.equal(control.label, 'Dust noise color');
+  const page = fs.readFileSync(new URL('../src/pages/workshop.tsx', import.meta.url), 'utf8');
+  assert.match(page, /data-testid="dust-noise-color-labels"[\s\S]*?<span>White<\/span>[\s\S]*?<span>Pink<\/span>/);
+});
+
 test('older presets gain the compatible scratch level without changing other surface settings', () => {
   const settings = defaults();
   delete settings.modules.surface.params.scratchLevel;
