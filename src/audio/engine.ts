@@ -20,7 +20,7 @@ async function initialize(c:BaseAudioContext){
   if(!c.audioWorklet)throw Error('AudioWorklet is unavailable. Open Backbin in a current browser over HTTPS.');
   await c.audioWorklet.addModule(workletUrl);initialized.add(c);
 }
-export interface Graph { modules:DSPModule[]; source:AudioBufferSourceNode; dry:GainNode; wet:GainNode; analyser:AnalyserNode; contentStart:number; endTime:number; playbackRate:number; dispose:()=>void }
+export interface Graph { modules:DSPModule[]; source:AudioBufferSourceNode; dry:GainNode; wet:GainNode; loudness:AudioWorkletNode|null; analyser:AnalyserNode; contentStart:number; endTime:number; playbackRate:number; dispose:()=>void }
 export async function createGraph(c:BaseAudioContext,buffer:AudioBuffer,s:Settings,offset=0,noise:AudioBuffer|null=null,offline=false,timeline:{timelineOffset?:number;trackDuration?:number}={}):Promise<Graph>{
   await initialize(c);
   const intro=s.modules.intro,enabled=!intro.bypass;
@@ -39,7 +39,9 @@ export async function createGraph(c:BaseAudioContext,buffer:AudioBuffer,s:Settin
   ceiling.curve=curve;
   const sourceLevel=c.createGain();
   source.connect(sourceLevel);sourceLevel.connect(dry);sourceLevel.connect(modules[0].input);
-  modules.forEach((m,i)=>m.output.connect(modules[i+1]?.input||wet));
+  const loudness=offline?null:new AudioWorkletNode(c,'backbin-loudness',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{start,end}});
+  modules.forEach((m,i)=>m.output.connect(modules[i+1]?.input||loudness||wet));
+  if(loudness){sourceLevel.connect(loudness,0,1);loudness.connect(wet);}
   dry.connect(analyser);wet.connect(analyser);analyser.connect(limiter).connect(ceiling).connect(c.destination);
   dry.gain.value=0;wet.gain.value=1;
   source.start(start,Math.min(offset,buffer.duration-.001));
@@ -51,7 +53,7 @@ export async function createGraph(c:BaseAudioContext,buffer:AudioBuffer,s:Settin
     sourceLevel.gain.linearRampToValueAtTime(0,end);
     source.stop(end+.01);
   }
-  return {modules,source,dry,wet,analyser,contentStart:start,endTime,playbackRate:speed,dispose(){try{source.stop();}catch{}source.disconnect();source.buffer=null;sourceLevel.disconnect();dry.disconnect();wet.disconnect();analyser.disconnect();limiter.disconnect();ceiling.disconnect();modules.forEach(m=>m.dispose());}};
+  return {modules,source,dry,wet,loudness,analyser,contentStart:start,endTime,playbackRate:speed,dispose(){try{source.stop();}catch{}source.disconnect();source.buffer=null;sourceLevel.disconnect();dry.disconnect();wet.disconnect();if(loudness){loudness.port.postMessage({dispose:true});loudness.port.close();loudness.disconnect();}analyser.disconnect();limiter.disconnect();ceiling.disconnect();modules.forEach(m=>m.dispose());}};
 }
 export async function render(buffer:AudioBuffer,s:Settings,noise:AudioBuffer|null,onProgress:(p:number)=>void,preview=false){
   const speed=getPlaybackRate(s);

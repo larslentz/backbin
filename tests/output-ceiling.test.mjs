@@ -33,6 +33,14 @@ function graphHarness() {
     dispose() {}
   }
   const moduleNames = ['width','saturation','motion','eq','compression','ghost','surface','hum','tape','room','intro'];
+  class Worklet {
+    constructor(_context,name,options) {
+      Object.assign(this,makeNode());
+      this.processor=name;this.options=options;
+      this.messages=[];this.closed=false;
+      this.port={postMessage:message=>this.messages.push(message),close:()=>{this.closed=true;}};
+    }
+  }
   const engine = load('engine', name => {
     if (name.endsWith('?url')) return {default: 'record-worklets.js'};
     if (name === './settings') return load('settings');
@@ -40,7 +48,7 @@ function graphHarness() {
     const module = moduleNames.find(id => name === `./modules/${id}`);
     if (module) return {[module==='eq'?'EQ':module[0].toUpperCase()+module.slice(1)]: Module};
     throw Error(`Unexpected engine import: ${name}`);
-  });
+  },{AudioWorkletNode:Worklet});
   const destination = makeNode();
   const context = {
     currentTime: 1,
@@ -82,7 +90,20 @@ test('playback and offline renders route through compression and the same hard c
     assert.ok(Math.abs(ceilingNode.curve[0]+OUTPUT_CEILING)<3e-8);
     assert.ok(Math.abs(ceilingNode.curve.at(-1)-OUTPUT_CEILING)<3e-8);
     assert.ok([...ceilingNode.curve].every(sample=>Math.abs(sample)<=OUTPUT_CEILING));
+    if(offline)assert.equal(graph.loudness,null,'offline rendering never applies monitoring compensation');
+    else {
+      assert.equal(graph.loudness.processor,'backbin-loudness');
+      assert.equal(graph.loudness.options.numberOfInputs,2);
+      assert.ok(graph.modules.at(-1).output.connections.includes(graph.loudness));
+      assert.ok(graph.loudness.connections.includes(graph.wet));
+      assert.ok(nodes.some(n=>n.connections.includes(graph.dry)&&n.connections.includes(graph.loudness)),
+        'reference is tapped before the Original mute gain');
+    }
     graph.dispose();
+    if(!offline){
+      assert.equal(graph.loudness.messages.at(-1).dispose,true);
+      assert.equal(graph.loudness.closed,true);
+    }
   }
 });
 

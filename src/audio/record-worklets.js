@@ -159,3 +159,50 @@ class RecordProcessor extends AudioWorkletProcessor {
 for(const kind of ['width','saturation','motion','surface','hum','tape']){
   registerProcessor(`backbin-${kind}`,class extends RecordProcessor{constructor(options){options.processorOptions.kind=kind;super(options);}});
 }
+
+// Monitoring only: compare stereo energy before the A/B gains, so switching to
+// Original cannot mute the measurement or create gain feedback. Runs on the
+// audio thread, independently of waveform rendering and background-tab timers.
+class LoudnessMatchProcessor extends AudioWorkletProcessor {
+  constructor(options){
+    super();
+    const p=options.processorOptions;
+    this.start=p.start;this.end=p.end;this.enabled=true;this.disposed=false;
+    this.dryEnergy=0;this.wetEnergy=0;this.gain=1;this.target=1;
+    this.energyBlend=1-Math.exp(-128/(sampleRate*.4));
+    this.gainBlend=1-Math.exp(-1/(sampleRate*.15));
+    this.port.onmessage=({data})=>{
+      if(data.dispose)this.disposed=true;
+      if(typeof data.enabled==='boolean')this.enabled=data.enabled;
+    };
+  }
+  process(inputs,outputs){
+    if(this.disposed)return false;
+    const wet=inputs[0],dry=inputs[1],out=outputs[0],length=out[0].length;
+    const time=currentFrame/sampleRate;
+    // Do not learn from lead-in/out or silence: those contain intentional noise,
+    // not music to normalize. Allow effect latency to settle at playback start.
+    if(time>=this.start+.05&&time+length/sampleRate<=this.end){
+      let de=0,we=0;
+      for(let i=0;i<length;i++){
+        const dl=dry[0]?.[i]||0,dr=dry[1]?.[i]??dl;
+        const wl=wet[0]?.[i]||0,wr=wet[1]?.[i]??wl;
+        de+=(dl*dl+dr*dr)*.5;we+=(wl*wl+wr*wr)*.5;
+      }
+      de/=length;we/=length;
+      if(de>1e-8&&we>1e-10&&Number.isFinite(de)&&Number.isFinite(we)){
+        const blend=length===128?this.energyBlend:1-Math.exp(-length/(sampleRate*.4));
+        this.dryEnergy+=blend*(de-this.dryEnergy);
+        this.wetEnergy+=blend*(we-this.wetEnergy);
+        this.target=Math.max(.25,Math.min(4,Math.sqrt(this.dryEnergy/this.wetEnergy)));
+      }
+    }
+    const target=this.enabled?this.target:1;
+    for(let i=0;i<length;i++){
+      this.gain+=(target-this.gain)*this.gainBlend;
+      for(let ch=0;ch<out.length;ch++)out[ch][i]=(wet[ch]?.[i]??wet[0]?.[i]??0)*this.gain;
+    }
+    return true;
+  }
+}
+registerProcessor('backbin-loudness',LoudnessMatchProcessor);

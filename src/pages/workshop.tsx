@@ -489,7 +489,7 @@ export default function Workshop() {
                 <button className={`px-3 py-1 text-xs font-semibold rounded transition-colors ${b.original ? 'bg-[hsl(var(--foreground))] text-[hsl(var(--background))]' : ''}`} onClick={() => b.setOriginal(true)} data-testid="button-original">Original</button>
                 <button className={`px-3 py-1 text-xs font-semibold rounded transition-colors ${!b.original ? 'bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]' : ''}`} onClick={() => b.setOriginal(false)} data-testid="button-backbin">Backbin</button>
               </div>
-              <Toggle on={b.loudnessMatch} onClick={() => b.setLoudnessMatch(!b.loudnessMatch)} testId="button-loudness" title="Match loudness so you compare character, not volume">Loudness match</Toggle>
+              <Toggle on={b.loudnessMatch} onClick={() => b.setLoudnessMatch(!b.loudnessMatch)} testId="button-loudness" title="Automatically matches average playback level as effects change. No waveform update needed. Monitoring only; exports are unchanged.">Loudness match</Toggle>
               <div className="flex-1" />
               <Meter peak={b.peak} clipping={b.clipping} />
             </div>

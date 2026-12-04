@@ -11,7 +11,9 @@ function load(name, require = () => { throw Error('Unexpected import'); }) {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
   });
   const exports = {};
-  vm.runInNewContext(outputText, {exports, require, Float32Array, WeakSet, WeakMap, structuredClone});
+  vm.runInNewContext(outputText, {exports, require, Float32Array, WeakSet, WeakMap, structuredClone,
+    AudioWorkletNode:class {port={postMessage(){},close(){}};connect(target){return target;}disconnect(){}},
+  });
   return exports;
 }
 

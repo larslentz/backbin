@@ -30,8 +30,8 @@ export function useBackbin(){
   const currentPosition=()=>graph.current&&context.current?Math.min(state.current.buffer?.duration||0,offset.current+Math.max(0,context.current.currentTime-started.current)*graph.current.playbackRate):state.current.position;
   const stop=useCallback(()=>{playToken.current++;const p=currentPosition();graph.current?.dispose();graph.current=null;setPlaying(false);setPosition(p);recordOperation(state.current.buffer?'ready':'idle');},[]);
   const compare=()=>{const g=graph.current,c=context.current,s=state.current;if(!g||!c)return;
-    const ratio=s.loudnessMatch&&s.buffer&&s.processed?Math.max(.25,Math.min(4,rms(s.buffer)/Math.max(.00001,s.processed.rms))):1;
-    g.dry.gain.setTargetAtTime(s.original?1:0,c.currentTime,.015);g.wet.gain.setTargetAtTime(s.original?0:ratio,c.currentTime,.015);
+    g.loudness?.port.postMessage({enabled:s.loudnessMatch});
+    g.dry.gain.setTargetAtTime(s.original?1:0,c.currentTime,.015);g.wet.gain.setTargetAtTime(s.original?0:1,c.currentTime,.015);
   };
   const start=async(at=state.current.position)=>{
     if(!state.current.buffer||operation.current)return;const token=++playToken.current;
@@ -48,7 +48,7 @@ export function useBackbin(){
   };
   const togglePlay=()=>{if(state.current.playing)stop();else void start();};
   const seek=(seconds:number)=>{const pos=Math.max(0,Math.min(state.current.buffer?.duration||0,seconds));setPosition(pos);if(state.current.playing)void start(pos);};
-  useEffect(()=>{compare();},[original,loudnessMatch,processed]);
+  useEffect(()=>{compare();},[original,loudnessMatch]);
   useEffect(()=>{
     const key=playbackStructureKey(settings);
     const g=graph.current;
