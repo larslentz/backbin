@@ -73,6 +73,9 @@ function Empty({ b }: { b: ReturnType<typeof useBackbin> }) {
             <AudioLines className="w-4 h-4" /> Try a sample session.
           </button>
         </div>
+        <p className="mt-3 max-w-md text-xs text-[hsl(var(--muted-foreground))]" data-testid="sample-session-credit">
+          Sample: “Clean Final Chord.mp3,” created with Suno. Copyright owned by Lars Lentz and made available here free of charge for demonstration purposes.
+        </p>
         {busy && <Busy b={b} />}
       </div>
       <div
