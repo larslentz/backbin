@@ -55,6 +55,10 @@ class RecordProcessor extends AudioWorkletProcessor {
     const input=inputs[0],out=outputs[0],s=this.s,p=s.modules[this.kind].params,a=s.age/100;
     const recordSpeed=s.modules.recordSpeed,rotationRpm=recordSpeed&&!recordSpeed.bypass?recordSpeed.params.rpm:s.rpm;
     const intensity=Math.max(0,Math.min(1,(s.intensity??0)/100)),intensityGain=1+intensity;
+    // Keep the default level unchanged, with extra headroom above it. Apply at
+    // render time so moving the slider also changes a scratch already sounding.
+    const scratchLevel=Math.max(0,Math.min(100,p.scratchLevel??25))/100;
+    const scratchGain=scratchLevel<=.25?scratchLevel*.48:.12+(scratchLevel-.25)*1.44;
     const clustering=this.kind==='surface'?(p.clustering??0)/100*.75:0;
     const clusterDecay=Math.exp(-this.speed/(.4*sampleRate));
     if(!clustering||!p.scratch)this.scratchExcitation=0;
@@ -100,7 +104,7 @@ class RecordProcessor extends AudioWorkletProcessor {
         if(this.random()<1-Math.exp(-eventRate/sampleRate)){
           const scratch=this.random()<scratchRate/(eventRate||1);
           if(scratch)this.scratchExcitation+=clustering/.4;
-          const click={age:0,len:Math.max(1,Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)/this.speed)),amp:(this.random()*2-1)*(scratch?(p.scratchLevel??25)/100*.48:.02+p.pop/100*.42),shape:Math.floor(this.random()*3)};
+          const click={age:0,len:Math.max(1,Math.floor(sampleRate*(scratch?.025:.0003+this.random()*.003)/this.speed)),amp:(this.random()*2-1)*(scratch?1:.02+p.pop/100*.42),scratch,shape:Math.floor(this.random()*3)};
           this.clicks.push(click);
         }
         // One persistent mark per revolution, from the beginning to the end of
@@ -113,7 +117,7 @@ class RecordProcessor extends AudioWorkletProcessor {
           }
           this.turn+=rotationRpm/(60*sampleRate);
         }
-        for(let n=this.clicks.length-1;n>=0;n--){const c=this.clicks[n],u=c.age/c.len;noise+=c.amp*(c.shape===0?Math.exp(-u*8):c.shape===1?Math.sin(u*Math.PI*6)*Math.exp(-u*6):(1-u)*(c.age%2?1:-1));if(++c.age>=c.len)this.clicks.splice(n,1);}
+        for(let n=this.clicks.length-1;n>=0;n--){const c=this.clicks[n],u=c.age/c.len;noise+=c.amp*(c.scratch?scratchGain:1)*(c.shape===0?Math.exp(-u*8):c.shape===1?Math.sin(u*Math.PI*6)*Math.exp(-u*6):(1-u)*(c.age%2?1:-1));if(++c.age>=c.len)this.clicks.splice(n,1);}
         if(this.sample?.length)noise+=this.sample[Math.floor(track*sampleRate)%this.sample.length]*p.sample/100*.3;
         // The stylus lands at playback start, before the music when lead-in is set.
         const ip=s.modules.intro,leadIn=Math.max(0,ip.params.leadIn||0),leadOut=Math.max(0,ip.params.leadOut||0);

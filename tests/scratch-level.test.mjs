@@ -34,7 +34,7 @@ function renderClick(level, {scratch = true, age = 100} = {}) {
   instance.random = () => draws[randomCalls++] ?? .5;
   const out = [new Float32Array(128), new Float32Array(128)];
   instance.process([[]], [out]);
-  return {samples: out[0], randomCalls, clicks: instance.clicks};
+  return {samples: out[0], randomCalls, clicks: instance.clicks, instance, settings};
 }
 
 test('scratch level has independent UI metadata and defaults for all factory presets', () => {
@@ -61,17 +61,49 @@ test('older presets gain the compatible scratch level without changing other sur
   }
 });
 
-test('scratch level mutes at zero, preserves the old amplitude at 25%, and boosts fourfold at 100%', () => {
+test('scratch level mutes at zero, preserves the default, and boosts tenfold at 100%', () => {
   const muted = renderClick(0), normal = renderClick(25), boosted = renderClick(100);
   assert.ok(muted.samples.every(value => value === 0));
   assert.ok(Math.abs(normal.samples[0] - .06) < 1e-7, 'previous .12 peak factor times .5 random amplitude');
   for (let i = 0; i < normal.samples.length; i++) {
-    assert.ok(Math.abs(boosted.samples[i] - normal.samples[i] * 4) < 1e-7);
+    assert.ok(Math.abs(boosted.samples[i] - normal.samples[i] * 10) < 1e-7);
   }
   assert.deepEqual(renderClick(undefined).samples, normal.samples, 'legacy worklet settings retain the old amplitude');
   assert.equal(muted.randomCalls, normal.randomCalls);
   assert.equal(boosted.randomCalls, normal.randomCalls);
   assert.equal(muted.clicks.length, normal.clicks.length, 'muting must not change the event schedule');
+});
+
+test('scratch level increases monotonically without changing event timing', () => {
+  let previous = 0;
+  const baseline = renderClick(25);
+  for (const level of [1, 10, 25, 50, 75, 100]) {
+    const result = renderClick(level);
+    const energy = result.samples.reduce((sum, sample) => sum + sample * sample, 0);
+    assert.ok(energy > previous, `level ${level} must be louder`);
+    assert.equal(result.randomCalls, baseline.randomCalls);
+    assert.equal(result.clicks[0].age, baseline.clicks[0].age);
+    assert.equal(result.clicks[0].len, baseline.clicks[0].len);
+    previous = energy;
+  }
+});
+
+test('live scratch level changes amplify and mute scratches already sounding', () => {
+  const changed = renderClick(25), reference = renderClick(25);
+  function next(result, level) {
+    const settings = structuredClone(result.settings);
+    settings.modules.surface.params.scratchLevel = level;
+    result.instance.port.onmessage({data: {settings}});
+    const out = [new Float32Array(128), new Float32Array(128)];
+    result.instance.process([[]], [out]);
+    return out[0];
+  }
+  const louder = next(changed, 100), unchanged = next(reference, 25);
+  assert.ok(louder.some(value => value !== 0));
+  for (let i = 0; i < louder.length; i++) {
+    assert.ok(Math.abs(louder[i] - unchanged[i] * 10) < 1e-7);
+  }
+  assert.ok(next(changed, 0).every(value => value === 0));
 });
 
 test('scratch level does not change crackle/pop volume and still respects Age', () => {

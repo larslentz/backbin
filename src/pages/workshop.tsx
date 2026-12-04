@@ -388,7 +388,7 @@ function Advanced({ b }: { b: ReturnType<typeof useBackbin> }) {
                         </div>
                       )}
                       {m.id === 'surface' && c.key === 'scratchLevel' && (
-                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">0% mutes random scratches. Age and Ducking, when enabled, also affect the level.</p>
+                        <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">Raise for louder random scratches; Scratch frequency must be above 0. 0% mutes them. Long Deep Scratch has its own level below. Age and optional Ducking also affect the level.</p>
                       )}
                       {m.id === 'surface' && c.key === 'deepScratchLevel' && (
                         <p className="mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">Volume of the repeating Long Deep Scratch when enabled. 0% mutes it. Age and optional Ducking also affect the level.</p>
