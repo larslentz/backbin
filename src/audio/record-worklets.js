@@ -58,7 +58,7 @@ class RecordProcessor extends AudioWorkletProcessor {
     // Keep the default level unchanged, with extra headroom above it. Apply at
     // render time so moving the slider also changes a scratch already sounding.
     const scratchLevel=Math.max(0,Math.min(100,p.scratchLevel??25))/100;
-    const scratchGain=scratchLevel<=.25?scratchLevel*.48:.12+(scratchLevel-.25)*1.44;
+    const scratchGain=scratchLevel<=.25?scratchLevel*.48:.12+(scratchLevel-.25)*2.24;
     const clustering=this.kind==='surface'?(p.clustering??0)/100*.75:0;
     const clusterDecay=Math.exp(-this.speed/(.4*sampleRate));
     if(!clustering||!p.scratch)this.scratchExcitation=0;

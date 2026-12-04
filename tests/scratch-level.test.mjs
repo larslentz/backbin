@@ -61,12 +61,12 @@ test('older presets gain the compatible scratch level without changing other sur
   }
 });
 
-test('scratch level mutes at zero, preserves the default, and boosts tenfold at 100%', () => {
+test('scratch level mutes at zero, preserves the default, and boosts fifteenfold at 100%', () => {
   const muted = renderClick(0), normal = renderClick(25), boosted = renderClick(100);
   assert.ok(muted.samples.every(value => value === 0));
   assert.ok(Math.abs(normal.samples[0] - .06) < 1e-7, 'previous .12 peak factor times .5 random amplitude');
   for (let i = 0; i < normal.samples.length; i++) {
-    assert.ok(Math.abs(boosted.samples[i] - normal.samples[i] * 10) < 1e-7);
+    assert.ok(Math.abs(boosted.samples[i] - normal.samples[i] * 15) < 1e-7);
   }
   assert.deepEqual(renderClick(undefined).samples, normal.samples, 'legacy worklet settings retain the old amplitude');
   assert.equal(muted.randomCalls, normal.randomCalls);
@@ -101,7 +101,7 @@ test('live scratch level changes amplify and mute scratches already sounding', (
   const louder = next(changed, 100), unchanged = next(reference, 25);
   assert.ok(louder.some(value => value !== 0));
   for (let i = 0; i < louder.length; i++) {
-    assert.ok(Math.abs(louder[i] - unchanged[i] * 10) < 1e-7);
+    assert.ok(Math.abs(louder[i] - unchanged[i] * 15) < 1e-7);
   }
   assert.ok(next(changed, 0).every(value => value === 0));
 });
